@@ -5,7 +5,8 @@ import {
   ConversationSendSchema,
   ConversationIdSchema,
   ConversationStopSchema,
-  ConversationQuerySchema
+  ConversationQuerySchema,
+  ConversationRenameSchema
 } from '../../../../shared/conversation-schemas'
 
 export const CONVERSATION_METHODS: RpcMethod[] = [
@@ -28,6 +29,20 @@ export const CONVERSATION_METHODS: RpcMethod[] = [
     name: 'conversation.get',
     params: ConversationIdSchema,
     handler: (params, { runtime }) => runtime.getConversationService().get(params.id)
+  }),
+  defineMethod({
+    name: 'conversation.rename',
+    params: ConversationRenameSchema,
+    handler: (params, { runtime }) =>
+      runtime.getConversationService().rename(params.id, params.title)
+  }),
+  defineMethod({
+    name: 'conversation.delete',
+    params: ConversationIdSchema,
+    handler: async (params, { runtime }) => {
+      await runtime.getConversationService().delete(params.id)
+      return null
+    }
   }),
   defineMethod({
     name: 'conversation.create',

@@ -6,7 +6,8 @@ import {
   ConversationSendSchema,
   ConversationIdSchema,
   ConversationStopSchema,
-  ConversationQuerySchema
+  ConversationQuerySchema,
+  ConversationRenameSchema
 } from '../../shared/conversation-schemas'
 
 export function registerConversationHandlers(runtime: OrcaRuntimeService): void {
@@ -19,6 +20,13 @@ export function registerConversationHandlers(runtime: OrcaRuntimeService): void 
   ipcMain.handle('conversation:list', () => runtime.getConversationService().list())
   ipcMain.handle('conversation:get', (_event, args) =>
     runtime.getConversationService().get(ConversationIdSchema.parse(args).id)
+  )
+  ipcMain.handle('conversation:rename', (_event, args) => {
+    const parsed = ConversationRenameSchema.parse(args)
+    return runtime.getConversationService().rename(parsed.id, parsed.title)
+  })
+  ipcMain.handle('conversation:delete', (_event, args) =>
+    runtime.getConversationService().delete(ConversationIdSchema.parse(args).id)
   )
   ipcMain.handle('conversation:create', (_event, args) =>
     runtime.getConversationService().create(ConversationCreateSchema.parse(args))

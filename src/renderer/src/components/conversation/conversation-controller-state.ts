@@ -31,6 +31,11 @@ export type ConversationOwnerState = {
   historyError: string | null
   initialized: boolean
   selectionTouched: boolean
+  historyRequest: number
+  historyLoading: boolean
+  onChange: (() => void) | null
+  pending: boolean
+  generation: number
 }
 export function newDraft(): ConversationDraft {
   return {
@@ -50,7 +55,12 @@ export function createOwnerState(agentId: TuiAgent | null): ConversationOwnerSta
     error: null,
     historyError: null,
     initialized: false,
-    selectionTouched: false
+    selectionTouched: false,
+    historyRequest: 0,
+    historyLoading: false,
+    onChange: null,
+    pending: false,
+    generation: 0
   }
 }
 export function creationSelectionKey(
@@ -113,10 +123,30 @@ export function mergeHistory(
 }
 
 export class ConversationControllerState {
-  pending = false
-  historyLoading = false
-  generation = 0
-  historyRequest = 0
+  get pending(): boolean {
+    return this.state.pending
+  }
+  set pending(value: boolean) {
+    this.state.pending = value
+  }
+  get generation(): number {
+    return this.state.generation
+  }
+  set generation(value: number) {
+    this.state.generation = value
+  }
+  get historyRequest(): number {
+    return this.state.historyRequest
+  }
+  set historyRequest(value: number) {
+    this.state.historyRequest = value
+  }
+  get historyLoading(): boolean {
+    return this.state.historyLoading
+  }
+  set historyLoading(value: boolean) {
+    this.state.historyLoading = value
+  }
   constructor(
     readonly api: ConversationApi,
     readonly ownerKey: string,
@@ -173,9 +203,10 @@ export class ConversationControllerState {
     return ++this.generation
   }
   finish(version: number): void {
-    if (this.valid(version)) {
+    if (version === this.generation) {
       this.pending = false
       this.notify()
+      this.state.onChange?.()
     }
   }
 }

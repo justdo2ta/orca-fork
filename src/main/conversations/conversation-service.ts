@@ -14,6 +14,12 @@ import type {
   ConversationTarget
 } from '../../shared/conversation-types'
 import { buildConversationPrompt } from './conversation-prompt'
+import {
+  deleteConversationSession,
+  listConversationSummaries,
+  renameConversationSession,
+  touchConversationSession
+} from './conversation-session-management'
 import type { TuiAgent } from '../../shared/tui-agent'
 import { readConversationProjectContext } from './conversation-project-context'
 import type { ConversationRecord } from './conversation-repository'
@@ -37,7 +43,7 @@ export class ConversationService implements ConversationApi {
           record.session.error =
             'Previous execution is unverifiable after restart. Start a new conversation to avoid duplicating it.'
           delete record.session.activeTurnId
-          this.touch(record.session)
+          touchConversationSession(record.session)
           await this.dependencies.repository.save(record)
         }
         this.records.set(record.session.id, record)
@@ -61,11 +67,6 @@ export class ConversationService implements ConversationApi {
       throw new Error('Conversation not found')
     }
     return record
-  }
-
-  private touch(session: ConversationSession): void {
-    session.updatedAt = Date.now()
-    session.revision += 1
   }
 
   private async validate(
@@ -101,17 +102,24 @@ export class ConversationService implements ConversationApi {
 
   async list(): ReturnType<ConversationApi['list']> {
     await this.initialize()
-    return [...this.records.values()]
-      .map(({ session }) => {
-        const { messages: _messages, citations: _citations, ...summary } = session
-        return structuredClone(summary)
-      })
-      .sort((a, b) => b.updatedAt - a.updatedAt)
+    return listConversationSummaries(this.records)
   }
 
   async get(id: string): Promise<ConversationSession> {
     await this.initialize()
     return structuredClone(this.record(id).session)
+  }
+
+  rename(id: string, title: string): Promise<ConversationSession> {
+    return this.serial(() =>
+      renameConversationSession(this.dependencies.repository, this.records, id, title)
+    )
+  }
+
+  delete(id: string): Promise<void> {
+    return this.serial(() =>
+      deleteConversationSession(this.dependencies.repository, this.records, this.running, id)
+    )
   }
 
   create(args: ConversationCreate): Promise<ConversationSession> {
@@ -193,12 +201,14 @@ export class ConversationService implements ConversationApi {
         { id: `${args.clientTurnId}-reply`, role: 'assistant', text: '', createdAt: Date.now() }
       )
       updated.session.title =
-        session.messages.length === 0 ? args.text.trim().slice(0, 80) : session.title
+        session.messages.length === 0 && !record.titleEdited
+          ? args.text.trim().slice(0, 80)
+          : session.title
       updated.session.status = 'working'
       delete updated.session.executionVerdict
       updated.session.activeTurnId = args.clientTurnId
       delete updated.session.error
-      this.touch(updated.session)
+      touchConversationSession(updated.session)
       await this.dependencies.repository.save(updated)
       this.records.set(session.id, updated)
       const controller = new AbortController()
@@ -268,7 +278,7 @@ export class ConversationService implements ConversationApi {
           if (!controller.signal.aborted && this.running.get(session.id) === controller) {
             session.executionVerdict = 'live'
             session.messages.at(-1)!.text = text.slice(0, 200_000)
-            this.touch(session)
+            touchConversationSession(session)
           }
         }
       })
@@ -283,12 +293,15 @@ export class ConversationService implements ConversationApi {
       }
     } finally {
       await this.serial(async () => {
+        if (this.records.get(session.id) !== record) {
+          return
+        }
         this.running.delete(session.id)
         delete session.activeTurnId
         session.status = status
         session.executionVerdict = verdict
         session.error = failure
-        this.touch(session)
+        touchConversationSession(session)
         try {
           await this.dependencies.repository.save(record)
         } catch {

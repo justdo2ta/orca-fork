@@ -10,18 +10,23 @@ export function createConversationClient(
   if (!environmentId) {
     return window.api.conversation
   }
-  const call = async <T>(method: string, params?: unknown): Promise<T> => {
+  const call = async <T>(method: string, params?: unknown, management = false): Promise<T> => {
     const expectedEnvironmentPairingRevision = captureRuntimeEnvironmentRequestRevision(
       environmentId,
       pairingRevision
     )
     await assertRuntimeEnvironmentCapability(
       environmentId,
-      'conversation.v1',
-      translate(
-        'conversation.runtimeUnsupported',
-        'This remote Orca version does not support conversations. Update the remote host to continue.'
-      )
+      management ? 'conversation.manage.v1' : 'conversation.v1',
+      management
+        ? translate(
+            'conversation.managementUnsupported',
+            'Update this Orca host to rename or delete conversations.'
+          )
+        : translate(
+            'conversation.runtimeUnsupported',
+            'This remote Orca version does not support conversations. Update the remote host to continue.'
+          )
     )
     return callRuntimeRpc<T>({ kind: 'environment', environmentId }, method, params, {
       expectedEnvironmentPairingRevision
@@ -32,6 +37,10 @@ export function createConversationClient(
     projects: (query) => call('conversation.projects', { query }),
     list: () => call('conversation.list'),
     get: (id) => call('conversation.get', { id }),
+    rename: (id, title) => call('conversation.rename', { id, title }, true),
+    delete: async (id) => {
+      await call('conversation.delete', { id }, true)
+    },
     create: (args) => call('conversation.create', args),
     send: (args) => call('conversation.send', args),
     stop: (id, turnId) => call('conversation.stop', { id, turnId })

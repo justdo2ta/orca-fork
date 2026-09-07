@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
 import { useConversationContext } from './ConversationProvider'
+import { ConversationSessionActionDialog } from './ConversationSessionActionDialog'
+import type { ConversationSessionAction } from './ConversationSessionMenu'
 import { ConversationSessionRow } from './ConversationSessionRow'
 import { filterConversationHistory, groupConversationHistory } from './conversation-history-groups'
 
@@ -15,6 +17,10 @@ export function ConversationSessionList({
 }): React.JSX.Element {
   useTranslation()
   const { chat, historyView, openConversation, newConversation } = useConversationContext()
+  const [action, setAction] = useState<ConversationSessionAction | null>(null)
+  const actionSession = action
+    ? chat.history.find((session) => session.id === action.session.id)
+    : undefined
   const [query, updateQuery] = useState(historyView.query)
   const scrollRef = useRef<HTMLDivElement>(null)
   const setQuery = (value: string): void => {
@@ -137,6 +143,7 @@ export function ConversationSessionList({
                     selected={chat.session?.id === session.id}
                     disabled={chat.pending}
                     onSelect={(id) => void openConversation(id)}
+                    onAction={setAction}
                   />
                 ))}
               </div>
@@ -144,6 +151,18 @@ export function ConversationSessionList({
           ))
         )}
       </div>
+      {action && actionSession && (
+        <ConversationSessionActionDialog
+          key={`${action.kind}:${action.session.id}`}
+          action={action}
+          session={actionSession}
+          pending={chat.pending}
+          historyError={chat.historyError}
+          renameConversation={chat.renameConversation}
+          deleteConversation={chat.deleteConversation}
+          onClose={() => setAction(null)}
+        />
+      )}
     </section>
   )
 }

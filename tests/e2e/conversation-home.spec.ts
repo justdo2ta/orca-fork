@@ -146,6 +146,9 @@ test('home conversations run without a project and can search registered folders
   await question.fill('Slow response')
   await question.press('Enter')
   await expect(helloSession).toContainText('Responding')
+  await helloSession.click({ button: 'right' })
+  await expect(orcaPage.getByRole('menuitem', { name: 'Delete', exact: true })).toBeDisabled()
+  await orcaPage.keyboard.press('Escape')
   await secondSession.click()
   await expect(
     home.getByRole('heading', { name: 'Second conversation', exact: true })
@@ -216,6 +219,63 @@ test('home conversations run without a project and can search registered folders
     animations: 'disabled',
     fullPage: true
   })
+
+  await secondSession.click({ button: 'right' })
+  await expect(
+    home.getByRole('heading', { name: 'What does README say?', exact: true })
+  ).toBeVisible()
+  await orcaPage.screenshot({
+    path: testInfo.outputPath('session-context-menu.png'),
+    animations: 'disabled'
+  })
+  await orcaPage.getByRole('menuitem', { name: 'Rename', exact: true }).click()
+  const renameDialog = orcaPage.getByRole('dialog', { name: 'Rename conversation', exact: true })
+  const titleInput = renameDialog.getByRole('textbox', { name: 'Title', exact: true })
+  await expect(titleInput).toHaveValue('Second conversation')
+  await titleInput.fill('   ')
+  await expect(renameDialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await titleInput.fill('Renamed second conversation')
+  await titleInput.press('Enter')
+  await expect(renameDialog).toBeHidden()
+  const renamedSecond = history.getByRole('button', { name: /^Renamed second conversation/ })
+  await expect(renamedSecond).toBeVisible()
+  await expect(question).toHaveValue('Project follow-up draft')
+  await renamedSecond.click({ button: 'right' })
+  await orcaPage.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+  const deleteDialog = orcaPage.getByRole('dialog', { name: 'Delete conversation?', exact: true })
+  await expect(deleteDialog).toContainText('Renamed second conversation')
+  await deleteDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(renamedSecond).toBeVisible()
+  await renamedSecond.click({ button: 'right' })
+  await orcaPage.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+  await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(renamedSecond).toBeHidden()
+  await expect(question).toHaveValue('Project follow-up draft')
+
+  const projectSession = history.getByRole('button', { name: /^What does README say/ })
+  await projectSession.focus()
+  await projectSession.press('Shift+F10')
+  await orcaPage.getByRole('menuitem', { name: 'Rename', exact: true }).click()
+  await titleInput.fill('Project review')
+  await renameDialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(home.getByRole('heading', { name: 'Project review', exact: true })).toBeVisible()
+  await orcaPage.reload()
+  await chatNavigation.click()
+  await expect(home.getByRole('heading', { name: 'Project review', exact: true })).toBeVisible()
+  await expect(renamedSecond).toBeHidden()
+  await history.getByRole('button', { name: /^Project review/ }).click({ button: 'right' })
+  await orcaPage.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+  await orcaPage.screenshot({
+    path: testInfo.outputPath('session-delete-dialog.png'),
+    animations: 'disabled'
+  })
+  await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(home.getByRole('heading', { name: 'What would you like to ask?' })).toBeVisible()
+  await expect(helloSession).toBeVisible()
+  await orcaPage.reload()
+  await chatNavigation.click()
+  await expect(home.getByRole('heading', { name: 'What would you like to ask?' })).toBeVisible()
+  await expect(history.getByRole('button', { name: /^Project review/ })).toBeHidden()
 })
 
 test.describe('fresh profile conversations', () => {

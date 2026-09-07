@@ -15239,6 +15239,20 @@
     "historyFailed": "응답 실패",
     "historyStopped": "중지됨",
     "historyStateUnknown": "상태 확인 불가",
-    "historyRefresh": "목록 새로고침"
+    "historyRefresh": "목록 새로고침",
+    "rename": "이름 변경",
+    "delete": "삭제",
+    "renameTitle": "대화 이름 변경",
+    "deleteTitle": "대화를 삭제할까요?",
+    "renameDescription": "제목은 1~80자로 입력하세요.",
+    "deleteDescription": "이 대화와 메시지를 영구적으로 삭제합니다.",
+    "sessionTitle": "제목",
+    "deleteUnverifiable": "저장된 기록만 삭제됩니다. 원격 작업이 중지되었다는 의미는 아닙니다.",
+    "deleteWorking": "대화를 삭제하려면 먼저 응답을 중지하세요.",
+    "actionFailed": "대화를 변경하지 못했습니다. 다시 시도하세요.",
+    "cancel": "취소",
+    "save": "저장",
+    "managementUnsupported": "대화 이름을 변경하거나 삭제하려면 이 Orca 호스트를 업데이트하세요.",
+    "managementRestartRequired": "현재 실행 중인 Orca 앱에 대화 관리 기능이 아직 반영되지 않았습니다. Orca를 완전히 종료한 뒤 다시 실행해 주세요. 화면 새로고침만으로는 적용되지 않습니다."
   }
 }

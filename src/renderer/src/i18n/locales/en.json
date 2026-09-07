@@ -16995,6 +16995,20 @@
     "historyFailed": "Response failed",
     "historyStopped": "Stopped",
     "historyStateUnknown": "State unavailable",
-    "historyRefresh": "Refresh list"
+    "historyRefresh": "Refresh list",
+    "rename": "Rename",
+    "delete": "Delete",
+    "renameTitle": "Rename conversation",
+    "deleteTitle": "Delete conversation?",
+    "renameDescription": "Use a title between 1 and 80 characters.",
+    "deleteDescription": "This permanently deletes this conversation and its messages.",
+    "sessionTitle": "Title",
+    "deleteUnverifiable": "Only the saved record is deleted. This does not confirm that remote work has stopped.",
+    "deleteWorking": "Stop the response before deleting this conversation.",
+    "actionFailed": "Could not update this conversation. Try again.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "managementUnsupported": "Update this Orca host to rename or delete conversations.",
+    "managementRestartRequired": "The running Orca app has not loaded conversation management yet. Fully quit Orca and start it again. Reloading the window is not enough."
   }
 }

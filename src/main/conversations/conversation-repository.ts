@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ConversationSession } from '../../shared/conversation-types'
 
@@ -7,6 +7,7 @@ export type ConversationRecord = {
   session: ConversationSession
   createKey: string
   createFingerprint: string
+  titleEdited?: boolean
   resolvedCwd?: string
   resolvedExecutionHostId?: string
   turns: Record<string, string>
@@ -40,5 +41,18 @@ export class ConversationRepository {
     const temporary = join(this.directory, `${record.session.id}.${randomUUID()}.tmp`)
     await writeFile(temporary, JSON.stringify(record), { mode: 0o600 })
     await rename(temporary, destination)
+  }
+
+  async delete(id: string): Promise<void> {
+    if (!/^[a-f0-9-]{36}$/.test(id)) {
+      throw new Error('Invalid conversation ID')
+    }
+    try {
+      await unlink(join(this.directory, `${id}.json`))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error
+      }
+    }
   }
 }

@@ -76,6 +76,8 @@ export type ConversationApi = {
   projects(query: string): Promise<ConversationProject[]>
   list(): Promise<ConversationSummary[]>
   get(id: string): Promise<ConversationSession>
+  rename?(id: string, title: string): Promise<ConversationSession>
+  delete?(id: string): Promise<void>
   create(args: ConversationCreate): Promise<ConversationSession>
   send(args: ConversationSend): Promise<ConversationSession>
   stop(id: string, turnId: string): Promise<ConversationSession>

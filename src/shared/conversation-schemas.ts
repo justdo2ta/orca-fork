@@ -31,5 +31,8 @@ export const ConversationSendSchema = z
   })
   .strict()
 export const ConversationIdSchema = z.object({ id }).strict()
+export const ConversationRenameSchema = z
+  .object({ id, title: z.string().trim().min(1).max(80) })
+  .strict()
 export const ConversationStopSchema = z.object({ id, turnId: id }).strict()
 export const ConversationQuerySchema = z.object({ query: z.string().max(512) }).strict()

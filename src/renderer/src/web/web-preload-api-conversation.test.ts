@@ -50,7 +50,7 @@ describe('web home conversation API', () => {
   }
 
   it('provides every namespace method and routes default-owner web conversations through paired RPC', async () => {
-    const calls = runtime(['conversation.v1'])
+    const calls = runtime(['conversation.v1', 'conversation.manage.v1'])
     const globals = installBrowserGlobals()
     writeStoredRuntimeEnvironment(globals.storage)
     const { installWebPreloadApi } = await import('./web-preload-api')
@@ -59,9 +59,11 @@ describe('web home conversation API', () => {
     expect(Object.keys(api).sort()).toEqual([
       'capabilities',
       'create',
+      'delete',
       'get',
       'list',
       'projects',
+      'rename',
       'send',
       'stop'
     ])
@@ -84,6 +86,8 @@ describe('web home conversation API', () => {
     }
     await api.send(send)
     await api.stop('chat-1', 'turn-1')
+    await api.rename!('chat-1', 'Updated title')
+    await api.delete!('chat-1')
     expect(calls[0].method).toBe('status.get')
     expect(calls.filter((call) => call.method.startsWith('conversation.'))).toEqual([
       { method: 'conversation.capabilities', params: { kind: 'general' } },
@@ -92,7 +96,9 @@ describe('web home conversation API', () => {
       { method: 'conversation.get', params: { id: 'chat-1' } },
       { method: 'conversation.create', params: create },
       { method: 'conversation.send', params: send },
-      { method: 'conversation.stop', params: { id: 'chat-1', turnId: 'turn-1' } }
+      { method: 'conversation.stop', params: { id: 'chat-1', turnId: 'turn-1' } },
+      { method: 'conversation.rename', params: { id: 'chat-1', title: 'Updated title' } },
+      { method: 'conversation.delete', params: { id: 'chat-1' } }
     ])
   })
 
@@ -106,6 +112,20 @@ describe('web home conversation API', () => {
       'does not support conversations'
     )
     expect(calls.map((call) => call.method)).toEqual(['status.get'])
+  })
+
+  it('keeps history readable when the host does not support session management', async () => {
+    const calls = runtime(['conversation.v1'])
+    const globals = installBrowserGlobals()
+    writeStoredRuntimeEnvironment(globals.storage)
+    const { installWebPreloadApi } = await import('./web-preload-api')
+    installWebPreloadApi()
+    await globals.window.api.conversation.list()
+    await expect(globals.window.api.conversation.rename!('chat', 'Title')).rejects.toThrow('Update')
+    await expect(globals.window.api.conversation.delete!('chat')).rejects.toThrow('Update')
+    expect(calls.filter((call) => call.method.startsWith('conversation.'))).toEqual([
+      { method: 'conversation.list', params: undefined }
+    ])
   })
 
   it('rejects an unpaired browser with an actionable error instead of resolving the fallback proxy', async () => {

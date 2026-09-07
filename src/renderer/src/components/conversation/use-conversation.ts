@@ -37,9 +37,11 @@ export function useConversation(api: ConversationApi, options: ConversationHookO
   }, [api, ownerKey])
   useLayoutEffect(() => {
     activeController.current = controller
+    controller.state.onChange = update
     return () => {
       if (activeController.current === controller) {
         activeController.current = null
+        controller.state.onChange = null
       }
     }
   }, [controller])
@@ -134,6 +136,8 @@ export function useConversation(api: ConversationApi, options: ConversationHookO
     send: controller.send,
     stop: controller.stop,
     newConversation: controller.newConversation,
+    renameConversation: controller.renameConversation,
+    deleteConversation: controller.deleteConversation,
     reload: controller.reload
   }
 }

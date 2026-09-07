@@ -1,4 +1,5 @@
 import type { ConversationCreate, ConversationSend } from '../../../../shared/conversation-types'
+import { renameConversation, deleteConversation } from './conversation-session-management'
 import {
   ConversationControllerState,
   creationSelectionKey,
@@ -10,6 +11,11 @@ import {
 } from './conversation-controller-state'
 
 export class ConversationController extends ConversationControllerState {
+  renameConversation = (id: string, title: string): Promise<boolean> =>
+    renameConversation(this, id, title)
+
+  deleteConversation = (id: string): Promise<boolean> => deleteConversation(this, id)
+
   refreshHistory = async (): Promise<void> => {
     const request = ++this.historyRequest
     this.historyLoading = true

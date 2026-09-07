@@ -7,7 +7,10 @@ import type {
   RuntimeSyncWindowGraphResult,
   RuntimeTerminalDriverState
 } from '../../shared/runtime-types'
-import type { RuntimeRpcResponse } from '../../shared/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../../shared/runtime-rpc-envelope'
 import { TERMINAL_FIT_RESTORE_DEADLINE_MS } from '../../shared/terminal-fit-restore-deadline'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 
@@ -53,13 +56,18 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     'runtime:call',
     async (
       _event,
-      args: { method: string; params?: unknown }
+      args: { method: string; params?: unknown } & RuntimeOrchestrationEnvelope
     ): Promise<RuntimeRpcResponse<unknown>> => {
       return (await new RpcDispatcher({ runtime }).dispatch({
         id: 'desktop-ipc',
         authToken: 'desktop-ipc',
         method: args.method,
-        params: args.params
+        params: args.params,
+        orchestrationCapability: args.orchestrationCapability,
+        orchestrationContractVersion: args.orchestrationContractVersion,
+        orchestrationRequestId: args.orchestrationRequestId,
+        compatibilityInvocationId: args.compatibilityInvocationId,
+        orchestrationCompatibilityEvidence: args.orchestrationCompatibilityEvidence
       })) as RuntimeRpcResponse<unknown>
     }
   )

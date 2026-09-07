@@ -29,6 +29,8 @@ describe('resolveLeftSidebarStyleVariables', () => {
 
     expect(vars).toMatchObject({
       '--worktree-sidebar': '#101820',
+      '--app-wallpaper-worktree-sidebar-surface': '#101820',
+      '--app-wallpaper-worktree-sidebar-opacity': '78%',
       '--worktree-sidebar-foreground': '#f0f4f8',
       '--sidebar': '#101820',
       '--sidebar-foreground': '#f0f4f8',
@@ -49,7 +51,9 @@ describe('resolveLeftSidebarStyleVariables', () => {
       true
     )
 
-    expect(vars?.['--worktree-sidebar']).toBe('rgba(18, 52, 86, 0.5)')
+    expect(vars?.['--worktree-sidebar']).toBe('#123456')
+    expect(vars?.['--app-wallpaper-worktree-sidebar-surface']).toBe('#123456')
+    expect(vars?.['--app-wallpaper-worktree-sidebar-opacity']).toBe('50%')
   })
 
   it('builds a tinted surface from normalized tint settings', () => {
@@ -66,6 +70,8 @@ describe('resolveLeftSidebarStyleVariables', () => {
       'color-mix(in srgb, #336699 12.5%, var(--background))'
     )
     expect(vars?.['--sidebar']).toBe(vars?.['--worktree-sidebar'])
+    expect(vars?.['--app-wallpaper-worktree-sidebar-surface']).toBe(vars?.['--worktree-sidebar'])
+    expect(vars?.['--app-wallpaper-worktree-sidebar-opacity']).toBeUndefined()
     expect(vars?.['--worktree-sidebar-foreground']).toBe('var(--foreground)')
   })
 

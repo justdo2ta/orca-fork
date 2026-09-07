@@ -38,6 +38,7 @@ const SETTINGS_NAV_TARGETS = [
   'plugins',
   'agents',
   'orchestration',
+  'agent-resources',
   'artifacts',
   'share-skills',
   'automations',

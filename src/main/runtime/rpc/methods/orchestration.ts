@@ -12,6 +12,7 @@ import {
 } from '../../orchestration/db'
 import { MESSAGE_TYPES } from '../../orchestration/types'
 import { buildDispatchPreamble } from '../../orchestration/preamble'
+import { buildRunPolicyGuidance } from '../../orchestration/run-policy-guidance'
 import { formatMessageBanner } from '../../orchestration/formatter'
 import { isGroupAddress, resolveGroupAddress } from '../../orchestration/groups'
 import { reconcileLifecycleMessage } from '../../orchestration/lifecycle-reconciliation'
@@ -29,6 +30,8 @@ import {
 } from './orchestration-recipient-routing'
 import { resolveRunScope } from './orchestration-run-scope'
 import { ORCHESTRATION_RUN_METHODS } from './orchestration-runs'
+import { ORCHESTRATION_PLAYBOOK_METHODS } from './orchestration-playbooks'
+import { AGENT_TEAM_METHODS } from './agent-teams'
 import { ORCHESTRATION_WORKER_METHODS } from './orchestration-worker-methods'
 import { ORCHESTRATION_FEDERATION_METHODS } from './orchestration-federation-methods'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
@@ -212,6 +215,7 @@ const TaskCreateParams = z.object({
   spec: requiredString('Missing --spec'),
   taskTitle: OptionalString,
   displayName: OptionalString,
+  stageId: OptionalString,
   deps: OptionalString,
   parent: OptionalString,
   callerTerminalHandle: OptionalString,
@@ -435,6 +439,8 @@ function rejectFederatedExplicitTarget(params: { to?: string; run?: string }): v
 }
 
 export const ORCHESTRATION_METHODS: RpcMethod[] = [
+  ...AGENT_TEAM_METHODS,
+  ...ORCHESTRATION_PLAYBOOK_METHODS,
   ...ORCHESTRATION_RUN_METHODS,
   ...ORCHESTRATION_WORKER_METHODS,
   ...ORCHESTRATION_FEDERATION_METHODS,
@@ -1502,6 +1508,7 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
         spec: params.spec,
         taskTitle: params.taskTitle,
         displayName: params.displayName,
+        stageId: params.stageId,
         deps,
         parentId: params.parent,
         createdByTerminalHandle: params.callerTerminalHandle,
@@ -1613,6 +1620,7 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
           `Task ${task.id} was not found in Run ${run.id}.`
         )
       }
+      const policyInspection = db.inspectRunOrchestrationPolicySnapshot(run.id)
 
       // Why: dry-run previews the preamble without mutating state, so it skips the ready-status check and uses a placeholder dispatchId.
       if (params.dryRun) {
@@ -1625,9 +1633,24 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
           devMode: params.devMode,
           ...(params.to
             ? { cliCommand: runtime.getTerminalOrchestrationCliCommand(params.to) }
-            : {})
+            : {}),
+          policyGuidance: buildRunPolicyGuidance(policyInspection.snapshot ?? undefined)
         })
-        return { dispatch: null, injected: false, dryRun: true, preamble }
+        return {
+          dispatch: null,
+          injected: false,
+          dryRun: true,
+          preamble,
+          policyUnreadable: policyInspection.unreadable
+        }
+      }
+
+      const policySnapshot = db.getRunOrchestrationPolicySnapshot(run.id)
+      if (policySnapshot) {
+        throw new OrchestrationError(
+          'policy_worker_identity_required',
+          'The active playbook requires worker-start --agent so Orca can verify the worker identity and inject its role-specific policy.'
+        )
       }
 
       if (!params.to) {
@@ -1721,13 +1744,21 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
         throw new Error('Missing --task')
       }
       const ctx = db.getDispatchContext(params.task)
+      const task = db.getTask(params.task)
+      if (!task) {
+        if (params.preamble) {
+          throw new Error(`Task not found: ${params.task}`)
+        }
+        return {
+          dispatch: null,
+          policySnapshot: null,
+          policyUnreadable: null
+        }
+      }
+      const policy = db.inspectRunOrchestrationPolicySnapshot(task.run_id)
 
       // Why: the preamble is derived from the current task spec, so it can be regenerated deterministically even after dispatch completes.
       if (params.preamble) {
-        const task = db.getTask(params.task)
-        if (!task) {
-          throw new Error(`Task not found: ${params.task}`)
-        }
         const workerHandle = ctx?.assignee_handle ?? 'worker'
         const preamble = buildDispatchPreamble({
           taskId: task.id,
@@ -1737,12 +1768,22 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
           coordinatorHandle: params.from ?? 'coordinator',
           workerHandle,
           devMode: params.devMode,
-          ...(ctx ? { cliCommand: runtime.getTerminalOrchestrationCliCommand(workerHandle) } : {})
+          ...(ctx ? { cliCommand: runtime.getTerminalOrchestrationCliCommand(workerHandle) } : {}),
+          policyGuidance: buildRunPolicyGuidance(policy.snapshot ?? undefined)
         })
-        return { dispatch: ctx ?? null, preamble }
+        return {
+          dispatch: ctx ?? null,
+          preamble,
+          policySnapshot: policy.snapshot,
+          policyUnreadable: policy.unreadable
+        }
       }
 
-      return { dispatch: ctx ?? null }
+      return {
+        dispatch: ctx ?? null,
+        policySnapshot: policy.snapshot,
+        policyUnreadable: policy.unreadable
+      }
     }
   }),
 

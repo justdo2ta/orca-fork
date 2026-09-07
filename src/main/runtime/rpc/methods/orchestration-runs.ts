@@ -3,16 +3,30 @@ import { defineMethod, type RpcMethod } from '../core'
 import { OptionalBoolean, OptionalString, requiredString } from '../schemas'
 import { ORCHESTRATION_RUN_PAGE_LIMIT } from '../../../../shared/orchestration-run-pagination'
 import type {
+  EffectiveOrchestrationPlaybookAny,
+  EffectiveOrchestrationPlaybookV2
+} from '../../../../shared/orchestration-playbook-types'
+import type { TuiAgent } from '../../../../shared/tui-agent'
+import type {
   OrcaRuntimeService,
   OrchestrationCompatibilityCallerAuthority
 } from '../../orca-runtime'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
+import { prepareRunResources } from './orchestration-run-resource-preparation'
 import { assertCallerHandleMatchesEvidence } from './orchestration-run-scope'
 
-const RunCreateParams = z.object({
-  objective: requiredString('Missing --objective'),
-  from: requiredString('Missing coordinator terminal')
-})
+const RunCreateParams = z
+  .object({
+    objective: requiredString('Missing --objective'),
+    from: requiredString('Missing coordinator terminal'),
+    projectId: OptionalString,
+    playbookId: OptionalString,
+    expectedPlaybookRevision: z.number().int().min(1).optional()
+  })
+  .refine((params) => params.expectedPlaybookRevision === undefined || Boolean(params.playbookId), {
+    path: ['expectedPlaybookRevision'],
+    message: '--playbook-revision requires --playbook.'
+  })
 
 const RunUseParams = z.object({
   id: requiredString('Missing --id'),
@@ -45,25 +59,73 @@ function requireCallerPane(
   return paneKey
 }
 
+function isEffectivePlaybookV2(
+  effective: EffectiveOrchestrationPlaybookAny | undefined
+): effective is EffectiveOrchestrationPlaybookV2 {
+  return effective?.playbook.policy.schemaVersion === 2
+}
+
 export const ORCHESTRATION_RUN_METHODS: RpcMethod[] = [
   defineMethod({
     name: 'orchestration.runCreate',
     params: RunCreateParams,
-    handler: (params, { orchestrationCompatibilityEvidence, runtime }) => {
+    handler: async (params, { orchestrationCompatibilityEvidence, runtime, signal }) => {
       assertCallerHandleMatchesEvidence(runtime, params.from, orchestrationCompatibilityEvidence)
       const paneKey = requireCallerPane(runtime, params.from)
       const db = runtime.getOrchestrationDb()
+      const effective = db.resolveEffectiveOrchestrationPlaybookAny({
+        ...(params.projectId ? { projectId: params.projectId } : {}),
+        ...(params.playbookId ? { explicitPlaybookId: params.playbookId } : {}),
+        ...(params.expectedPlaybookRevision === undefined
+          ? {}
+          : { expectedRevision: params.expectedPlaybookRevision })
+      })
+      if (effective) {
+        let actualCoordinator: TuiAgent | null = null
+        try {
+          if (await runtime.isTerminalRunningAgent(params.from)) {
+            actualCoordinator = await runtime.getTerminalOrchestrationAgent(params.from)
+          }
+        } catch {
+          // The typed policy error below is the stable recovery surface for stale or bare terminals.
+        }
+        if (actualCoordinator !== effective.playbook.policy.coordinator.agent) {
+          throw new OrchestrationError(
+            'policy_coordinator_identity_required',
+            `Playbook ${effective.playbook.name} requires ${effective.playbook.policy.coordinator.agent} as coordinator. Create the Run from a live Codex agent terminal.`
+          )
+        }
+      }
+      const resourcePreparation = isEffectivePlaybookV2(effective)
+        ? await prepareRunResources(runtime, effective, params, signal)
+        : undefined
       const priorRun = db.getCurrentRunForPane(paneKey)
       const run = db.createRun({
         objective: params.objective,
         coordinatorHandle: params.from,
-        coordinatorPaneKey: paneKey
+        coordinatorPaneKey: paneKey,
+        ...(params.projectId ? { projectId: params.projectId } : {}),
+        ...(params.playbookId ? { explicitPlaybookId: params.playbookId } : {}),
+        ...(params.expectedPlaybookRevision === undefined
+          ? {}
+          : { expectedPlaybookRevision: params.expectedPlaybookRevision }),
+        ...(resourcePreparation
+          ? {
+              resourceSnapshots: resourcePreparation.preflight.snapshots,
+              expectedPolicyResolution: resourcePreparation.expectedPolicyResolution
+            }
+          : {})
       })
       runtime.cancelMessageWaiters(params.from)
       if (priorRun) {
         runtime.cancelMessageWaiters(`run:${priorRun.id}`)
       }
-      return { run, binding: { consumerGeneration: run.consumer_generation } }
+      return {
+        run,
+        binding: { consumerGeneration: run.consumer_generation },
+        policySnapshot: db.getRunOrchestrationPolicySnapshot(run.id) ?? null,
+        resourcePreflight: resourcePreparation?.preflight ?? null
+      }
     }
   }),
   defineMethod({
@@ -119,7 +181,16 @@ export const ORCHESTRATION_RUN_METHODS: RpcMethod[] = [
     handler: (params, { orchestrationCompatibilityEvidence, runtime }) => {
       assertCallerHandleMatchesEvidence(runtime, params.from, orchestrationCompatibilityEvidence)
       const paneKey = requireCallerPane(runtime, params.from)
-      return { run: runtime.getOrchestrationDb().getCurrentRunForPane(paneKey) ?? null }
+      const db = runtime.getOrchestrationDb()
+      const run = db.getCurrentRunForPane(paneKey) ?? null
+      const policy = run
+        ? db.inspectRunOrchestrationPolicySnapshot(run.id)
+        : { snapshot: null, unreadable: null }
+      return {
+        run,
+        policySnapshot: policy.snapshot,
+        policyUnreadable: policy.unreadable
+      }
     }
   }),
   defineMethod({
@@ -135,7 +206,8 @@ export const ORCHESTRATION_RUN_METHODS: RpcMethod[] = [
       if (!run) {
         throw new OrchestrationError('run_not_found', `Run ${params.id} was not found.`)
       }
-      return { run }
+      const policy = runtime.getOrchestrationDb().inspectRunOrchestrationPolicySnapshot(run.id)
+      return { run, policySnapshot: policy.snapshot, policyUnreadable: policy.unreadable }
     }
   })
 ]

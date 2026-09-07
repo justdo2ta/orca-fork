@@ -146,6 +146,8 @@ export function applyTerminalAppearance(
   const paneStyles = resolvePaneStyleOptions(settings)
   const baseTheme: ITheme | null = appearance.theme ?? getBuiltinTheme(appearance.themeName)
   const theme = composeActiveTerminalTheme(baseTheme, settings)
+  const usesTransparentBackground =
+    settings.terminalBackgroundOpacity !== undefined && settings.terminalBackgroundOpacity < 1
   // Publish composed appearance to main's hidden-PTY query responder — the only point it exists; deduped in the publisher.
   publishTerminalViewAttributes(theme, appearance.mode, settings)
   const paneBackground = theme?.background ?? '#000000'
@@ -175,8 +177,7 @@ export function applyTerminalAppearance(
       pane.terminal.options.minimumContrastRatio = minimumContrastRatio
     }
     // Why clear explicitly: allowTransparency has rendering cost and a stale `true` could bleed in from a prior opacity.
-    pane.terminal.options.allowTransparency =
-      settings.terminalBackgroundOpacity !== undefined && settings.terminalBackgroundOpacity < 1
+    pane.terminal.options.allowTransparency = usesTransparentBackground
     const cursorStyle = settings.terminalCursorStyle ?? 'block'
     pane.terminal.options.cursorStyle = cursorStyle
     pane.terminal.options.cursorInactiveStyle = resolveTerminalCursorInactiveStyle(cursorStyle)
@@ -229,7 +230,7 @@ export function applyTerminalAppearance(
   }
 
   manager.setPaneStyleOptions({
-    splitBackground: paneBackground,
+    splitBackground: usesTransparentBackground ? 'transparent' : paneBackground,
     paneBackground,
     inactivePaneOpacity: paneStyles.inactivePaneOpacity,
     activePaneOpacity: paneStyles.activePaneOpacity,

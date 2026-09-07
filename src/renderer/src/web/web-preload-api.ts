@@ -134,6 +134,7 @@ import {
 import { parseWebPairingInput } from './web-pairing'
 import { copyClipboardTextViaExecCommand } from './web-clipboard-copy-fallback'
 import { WebRuntimeClient } from './web-runtime-client'
+import { createWebConversationApi } from './web-conversation-api'
 import { isWebRuntimeUnauthorizedError } from './web-runtime-client-error'
 import { RuntimeRpcCallQueuePool } from '../../../shared/runtime-rpc-call-queue'
 import {
@@ -876,6 +877,7 @@ function createWebPreloadApi(): Partial<PreloadApi> {
     },
     runtime: createRuntimeApi(),
     nativeChat: createNativeChatApi(),
+    conversation: createWebConversationApi(() => requireActiveEnvironment().id),
     runtimeEnvironments: createRuntimeEnvironmentsApi(),
     repos: createReposApi(),
     worktrees: createWorktreesApi(),

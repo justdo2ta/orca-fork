@@ -29,6 +29,12 @@ import type { ForeignDirectMailboxRoutingMethods } from './messages/foreign-dire
 import type { MessageInboxMethods } from './messages/message-inbox'
 import type { MessageInsertMethods } from './messages/message-insert'
 import type { MutationReceiptStoreMethods } from './mutation-receipts/mutation-receipt-store'
+import type { OrchestrationPlaybookAssignmentStoreMethods } from './playbooks/playbook-assignment-store'
+import type { OrchestrationPlaybookStoreMethods } from './playbooks/playbook-store'
+import type { OrchestrationPlaybookV2AssignmentStoreMethods } from './playbooks/playbook-v2-assignment-store'
+import type { OrchestrationPlaybookV2PromotionMethods } from './playbooks/playbook-v2-promotion'
+import type { OrchestrationPlaybookV2StoreMethods } from './playbooks/playbook-v2-store'
+import type { OrchestrationRunPolicySnapshotStoreMethods } from './playbooks/run-policy-snapshot-store'
 import type { QuestionThreadsMethods } from './questions/question-threads'
 import type { OrchestrationResetMethods } from './reset/orchestration-reset'
 import type { RunBindingMethods } from './runs/run-binding'
@@ -36,6 +42,7 @@ import type { RunCoordinatorMailRoutingMethods } from './runs/run-coordinator-ma
 import type { RunCreateMethods } from './runs/run-create'
 import type { RunDeliveryMethods } from './runs/run-delivery'
 import type { RunLookupMethods } from './runs/run-lookup'
+import type { RunResourceSnapshotStoreMethods } from './runs/run-resource-snapshot-store'
 import type { LegacyCoordinatorMailTakeoverMethods } from './runs/legacy-coordinator-mail-takeover'
 import type { AdoptLegacyRunMethods } from './schema/adopt-legacy-run'
 import type { BackfillLegacyQuestionThreadsMethods } from './schema/backfill-legacy-question-threads'
@@ -66,6 +73,12 @@ export type OrchestrationDbMethods = CreateTablesMethods &
   BackfillLegacyQuestionThreadsMethods &
   AdoptLegacyRunMethods &
   MutationReceiptStoreMethods &
+  OrchestrationPlaybookStoreMethods &
+  OrchestrationPlaybookAssignmentStoreMethods &
+  OrchestrationPlaybookV2StoreMethods &
+  OrchestrationPlaybookV2PromotionMethods &
+  OrchestrationPlaybookV2AssignmentStoreMethods &
+  OrchestrationRunPolicySnapshotStoreMethods &
   LegacyCompatibilityPrincipalsMethods &
   LegacyCompatibilityCandidatesMethods &
   LegacyWorkerCompletionMethods &
@@ -79,6 +92,7 @@ export type OrchestrationDbMethods = CreateTablesMethods &
   RunCreateMethods &
   RunBindingMethods &
   RunLookupMethods &
+  RunResourceSnapshotStoreMethods &
   RunCoordinatorMailRoutingMethods &
   LegacyCoordinatorMailTakeoverMethods &
   RunDeliveryMethods &

@@ -13,21 +13,28 @@ import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { OrchestrationDb } from '../../orchestration/db'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import type { WorkerStartInput } from './orchestration-worker-start-schema'
+import type { OrchestrationRunPolicySnapshot } from '../../../../shared/orchestration-playbook-types'
 import {
   assertWorkerLaunchPreferencesRuntimeSupported,
   assertWorkerLaunchPreferencesCreateTerminal,
   createPendingWorkerLaunchReceipt,
-  resolveFederatedWorkerLaunchReceipt,
-  type OrchestrationWorkerLaunchReceipt
+  resolveFederatedWorkerLaunchReceipt
 } from './orchestration-worker-launch-preferences'
 import { validateFederatedWorkerStartPlacement } from './orchestration-worker-start-validation'
+import { assertFederatedPolicyTransfer } from './orchestration-federated-policy-transfer'
+import {
+  federatedUnknownReceipt,
+  isKnownRemoteStartFailure,
+  type RemoteStartReceipt
+} from './orchestration-federated-worker-receipt'
 
 export async function startFederatedWorker(args: {
   params: WorkerStartInput
   runtime: OrcaRuntimeService
   db: OrchestrationDb
   runId: string
-  task: { id: string; spec: string; status: string }
+  task: { id: string; spec: string; status: string; stage_id?: string | null }
+  policySnapshot?: OrchestrationRunPolicySnapshot
   orchestrationMutation?: {
     callerFingerprint: string
     requestId: string
@@ -35,7 +42,7 @@ export async function startFederatedWorker(args: {
     payloadHash: string
   }
 }): Promise<unknown> {
-  const { params, runtime, db, task, runId, orchestrationMutation } = args
+  const { params, runtime, db, task, runId, orchestrationMutation, policySnapshot } = args
   if (!orchestrationMutation) {
     throw new OrchestrationError(
       'invalid_argument',
@@ -96,9 +103,19 @@ export async function startFederatedWorker(args: {
         : 1
 
   const setupDecision = createsWorktree ? (params.setup ?? 'run') : 'not_applicable'
+  const policyAgent = isTuiAgent(params.agent) ? params.agent : undefined
+  assertFederatedPolicyTransfer({
+    snapshot: policySnapshot,
+    agent: policyAgent,
+    reusesTerminal: Boolean(params.terminal),
+    capabilities: status.capabilities,
+    serverName: server.name
+  })
   const started = db.createStartingWorkerDispatch({
     taskId: task.id,
     retryOf: params.retryOf,
+    policySnapshot,
+    policyAgent,
     startOptions: {
       on: server.environmentId,
       serverName: server.name,
@@ -135,6 +152,8 @@ export async function startFederatedWorker(args: {
         dispatchId: started.dispatch.id,
         taskId: task.id,
         taskSpec: task.spec,
+        stageId: task.stage_id ?? undefined,
+        policySnapshot,
         protocolVersion: federationProtocolVersion,
         worktree,
         name: params.name,
@@ -248,53 +267,5 @@ export async function startFederatedWorker(args: {
     }
     const worker = db.markWorkerStartUnknown(started.dispatch.id, 'remote_attach', reason)
     return federatedUnknownReceipt(worker, task.id, server.name, requestedLaunch)
-  }
-}
-
-type RemoteStartReceipt = {
-  dispatchId: string
-  state: string
-  runtimeEpoch: string
-  worktreeId?: string
-  terminalHandle?: string
-  setup?: { state: string }
-  launch?: OrchestrationWorkerLaunchReceipt
-  effects?: unknown[]
-  residualResources?: unknown[]
-  failedStage?: string
-  lastError?: string
-}
-
-function isKnownRemoteStartFailure(code: string): boolean {
-  return [
-    'invalid_argument',
-    'agent_unconfigured',
-    'worktree_not_found_on_server',
-    'terminal_worktree_mismatch',
-    'capability_unsupported'
-  ].includes(code)
-}
-
-function federatedUnknownReceipt(
-  worker: { dispatch_id: string; state: string; stage: string; last_error: string | null },
-  taskId: string,
-  serverName: string,
-  launch: OrchestrationWorkerLaunchReceipt
-): unknown {
-  return {
-    taskId,
-    dispatchId: worker.dispatch_id,
-    state: 'outcome_unknown',
-    stage: worker.stage,
-    server: { name: serverName },
-    launch,
-    failedStage: worker.stage,
-    lastError: worker.last_error,
-    effects: [],
-    residualResources: [],
-    nextCommands: [
-      `orca orchestration worker-show --dispatch ${worker.dispatch_id} --json`,
-      `orca orchestration worker-abandon --dispatch ${worker.dispatch_id} --json`
-    ]
   }
 }

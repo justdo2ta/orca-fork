@@ -1,5 +1,4 @@
 import type { GlobalSettings } from '../../../shared/global-settings-types'
-import { HEX_COLOR_RE } from '../../../shared/color-validation'
 import {
   normalizeLeftSidebarTintColor,
   normalizeLeftSidebarTintOpacity
@@ -24,34 +23,13 @@ type LeftSidebarAppearanceSettings = Pick<
 
 export type LeftSidebarStyleVariables = Record<string, string>
 
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = normalizeLeftSidebarTintColor(hex)
-  let clean = normalized.replace('#', '')
-  if (clean.length === 3) {
-    clean = clean
-      .split('')
-      .map((part) => part + part)
-      .join('')
-  }
-  const r = Number.parseInt(clean.slice(0, 2), 16)
-  const g = Number.parseInt(clean.slice(2, 4), 16)
-  const b = Number.parseInt(clean.slice(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
-
-function applyAlpha(color: string, alpha: number | undefined): string {
-  if (alpha === undefined || alpha >= 1 || !HEX_COLOR_RE.test(color.trim())) {
-    return color
-  }
-  return hexToRgba(color, Math.min(1, Math.max(0, alpha)))
-}
-
 function buildSurfaceVariables(args: {
   background: string
   foreground: string
   overrideTextTokens?: boolean
+  wallpaperOpacity?: number
 }): LeftSidebarStyleVariables {
-  const { background, foreground, overrideTextTokens = false } = args
+  const { background, foreground, overrideTextTokens = false, wallpaperOpacity } = args
   const accent = `color-mix(in srgb, ${foreground} 9%, ${background})`
   // 7% keeps the sidebar divider at the same prominence as the global --border
   // (7% in dark mode) so it reads like the rest of the UI; 14% rendered brighter (#5906).
@@ -59,6 +37,7 @@ function buildSurfaceVariables(args: {
   const ring = `color-mix(in srgb, ${foreground} 44%, ${background})`
   const vars: LeftSidebarStyleVariables = {
     '--worktree-sidebar': background,
+    '--app-wallpaper-worktree-sidebar-surface': background,
     '--worktree-sidebar-foreground': foreground,
     '--worktree-sidebar-accent': accent,
     '--worktree-sidebar-accent-foreground': foreground,
@@ -73,6 +52,10 @@ function buildSurfaceVariables(args: {
     '--sidebar-accent-foreground': foreground,
     '--sidebar-border': border,
     '--sidebar-ring': ring
+  }
+  if (wallpaperOpacity !== undefined) {
+    const percentage = Number((Math.min(1, Math.max(0, wallpaperOpacity)) * 100).toFixed(2))
+    vars['--app-wallpaper-worktree-sidebar-opacity'] = `${percentage}%`
   }
   if (overrideTextTokens) {
     vars['--background'] = background
@@ -94,13 +77,16 @@ function resolveTerminalSurfaceVariables(
   systemPrefersDark: boolean
 ): LeftSidebarStyleVariables {
   const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark)
-  const background = applyAlpha(
-    settings.terminalColorOverrides?.background ?? appearance.theme?.background ?? '#000000',
-    settings.terminalBackgroundOpacity
-  )
+  const background =
+    settings.terminalColorOverrides?.background ?? appearance.theme?.background ?? '#000000'
   const foreground =
     settings.terminalColorOverrides?.foreground ?? appearance.theme?.foreground ?? '#fafafa'
-  return buildSurfaceVariables({ background, foreground, overrideTextTokens: true })
+  return buildSurfaceVariables({
+    background,
+    foreground,
+    overrideTextTokens: true,
+    wallpaperOpacity: settings.terminalBackgroundOpacity
+  })
 }
 
 function resolveTintedSurfaceVariables(

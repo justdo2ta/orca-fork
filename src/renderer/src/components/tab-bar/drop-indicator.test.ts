@@ -73,14 +73,14 @@ describe('getTabStripBorderClasses', () => {
 describe('getTabRootStateClasses', () => {
   it('returns the shared selected-tab surface treatment', () => {
     const classes = getTabRootStateClasses(true)
-    expect(classes).toContain('bg-[color-mix(in_srgb,var(--foreground)_6%,var(--card))]')
+    expect(classes).toContain('app-wallpaper-tab-surface')
     expect(classes).toContain('text-foreground')
     expect(classes).not.toContain('hover:text-foreground')
   })
 
   it('returns the shared inactive-tab surface treatment', () => {
     const classes = getTabRootStateClasses(false)
-    expect(classes).toContain('bg-card')
+    expect(classes).toContain('app-wallpaper-tab-surface')
     expect(classes).toContain('text-muted-foreground')
     expect(classes).toContain('hover:text-foreground')
   })

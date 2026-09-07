@@ -3,6 +3,7 @@ import { projectRemoteAppStatus } from '../../shared/cli-app-status-projection'
 import { randomUUID } from 'node:crypto'
 import type { RuntimeOrchestrationEnvelope } from '../../shared/runtime-rpc-envelope'
 import { readOrchestrationCompatibilityEvidence } from '../../shared/orchestration-compatibility-evidence'
+import { isOrchestrationRpcMethod } from '../../shared/orchestration-rpc-contract'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/protocol-version'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import type { RpcResponse } from '../runtime/rpc/core'
@@ -304,7 +305,7 @@ async function call(
     method,
     params,
     orchestrationCapability: envelope?.orchestrationCapability,
-    orchestrationContractVersion: method.startsWith('orchestration.')
+    orchestrationContractVersion: isOrchestrationRpcMethod(method)
       ? ORCHESTRATION_CONTRACT_VERSION
       : undefined,
     orchestrationRequestId: envelope?.orchestrationRequestId,

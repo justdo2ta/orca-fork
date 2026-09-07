@@ -253,6 +253,7 @@ export type TaskRow = {
   created_by_run_generation: number | null
   task_title: string | null
   display_name: string | null
+  stage_id: string | null
   spec: string
   status: TaskStatus
   deps: string
@@ -272,6 +273,9 @@ export type DispatchContextRow = {
   capability_hash: string | null
   process_incarnation: string | null
   capability_revoked_at: string | null
+  retry_of_dispatch_id: string | null
+  attempt_index: number | null
+  handoff_reason: 'retry' | 'codex-handoff' | 'manual' | null
   status: DispatchStatus
   failure_count: number
   last_failure: string | null

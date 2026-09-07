@@ -14,6 +14,7 @@ import { WORKSPACE_FILE_PATH_MIME, WORKSPACE_FILE_PATHS_MIME } from '@/lib/works
 import { isImeCompositionKeyDown } from '@/lib/ime-composition-keyboard-event'
 import type { PtyTransport } from './pty-transport'
 import { handleInternalTerminalFileDrop } from './terminal-drop-handler'
+import { TerminalTeamButton } from '@/components/agent-teams/TerminalTeamButton'
 
 export type PaneTitleOverlayRect = {
   left: number
@@ -244,6 +245,13 @@ export default function TerminalPaneHeaderOverlay({
                   </button>
                 ) : null}
                 <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+                  {isActivePane && showSplitButton ? (
+                    <TerminalTeamButton
+                      tabId={tabId}
+                      paneKey={`${tabId}:${pane.leafId}`}
+                      worktreeId={worktreeId}
+                    />
+                  ) : null}
                   {canContinueAgentSessionInNewSession && isActivePane ? (
                     <Tooltip>
                       <TooltipTrigger asChild>

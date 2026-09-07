@@ -33,10 +33,11 @@ function ids(
 
 describe('settings navigation metadata', () => {
   it('puts AI capability panes at the top on desktop', () => {
-    expect(ids().slice(0, 10)).toEqual([
+    expect(ids().slice(0, 11)).toEqual([
       'agents',
       'accounts',
       'orchestration',
+      'agent-resources',
       'computer-use',
       'voice',
       'orca-account',
@@ -47,12 +48,12 @@ describe('settings navigation metadata', () => {
     ])
   })
 
-  it('adds the Linear capability section right after Orchestration only when connected', () => {
+  it('adds the Linear capability section after the core agent capability panes when connected', () => {
     expect(ids()).not.toContain('linear')
 
     const connectedIds = ids({ isLinearConnected: true })
     expect(connectedIds).toContain('linear')
-    expect(connectedIds.indexOf('linear')).toBe(connectedIds.indexOf('orchestration') + 1)
+    expect(connectedIds.indexOf('linear')).toBe(connectedIds.indexOf('agent-resources') + 1)
 
     const linearSection = buildSettingsNavigationMetadata({
       isMac: false,
@@ -120,10 +121,11 @@ describe('settings navigation metadata', () => {
   })
 
   it('puts web-safe AI capability panes at the top while hiding desktop-only panes', () => {
-    expect(ids({ isWebClient: true }).slice(0, 6)).toEqual([
+    expect(ids({ isWebClient: true }).slice(0, 7)).toEqual([
       'agents',
       'accounts',
       'orchestration',
+      'agent-resources',
       'setup-guide',
       'general',
       'integrations'

@@ -308,7 +308,7 @@ export default function AiVaultPanel(): React.JSX.Element {
   const requestDelete = useAiVaultSessionDeleteAction({ refresh })
 
   return (
-    <div className="@container/ai-vault flex h-full min-h-0 flex-col bg-sidebar">
+    <div className="@container/ai-vault flex h-full min-h-0 flex-col bg-transparent">
       <AiVaultPanelHeader
         query={query}
         loading={loading}

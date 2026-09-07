@@ -210,10 +210,56 @@ describe('applyTerminalAppearance theme assignment', () => {
     apply(pane, settings)
     const firstTheme = pane.terminal.options.theme
 
-    apply(pane, { ...settings, terminalColorOverrides: { background: '#102030' } })
+    apply(pane, {
+      ...settings,
+      terminalBackgroundOpacity: undefined,
+      terminalColorOverrides: { background: '#102030' }
+    })
 
     expect(pane.terminal.options.theme).not.toBe(firstTheme)
     expect(pane.terminal.options.theme?.background).toBe('#102030')
+  })
+
+  it('keeps the split root transparent when the terminal background is translucent', () => {
+    const pane = makePane(1)
+    const manager = makeManager([pane])
+    const settings = { ...getDefaultSettings('/tmp'), terminalBackgroundOpacity: 0.78 }
+
+    applyTerminalAppearance(
+      manager,
+      settings,
+      true,
+      new Map(),
+      new Map(),
+      'false',
+      new Map(),
+      new Map()
+    )
+
+    expect(manager.setPaneStyleOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ splitBackground: 'transparent' })
+    )
+  })
+
+  it('keeps the opaque theme color on the split root at full opacity', () => {
+    const pane = makePane(1)
+    const manager = makeManager([pane])
+    const settings = { ...getDefaultSettings('/tmp'), terminalBackgroundOpacity: 1 }
+
+    applyTerminalAppearance(
+      manager,
+      settings,
+      true,
+      new Map(),
+      new Map(),
+      'false',
+      new Map(),
+      new Map()
+    )
+
+    expect(manager.setPaneStyleOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ splitBackground: expect.not.stringMatching(/^transparent$/) })
+    )
   })
 
   // #7934: contrast correction rescues invisible white text on light backgrounds but over-corrects on dark;

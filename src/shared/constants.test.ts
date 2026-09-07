@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_TERMINAL_BACKGROUND_OPACITY,
   DEFAULT_TERMINAL_INACTIVE_PANE_OPACITY,
   getDefaultNotificationSettings,
   getDefaultPrimarySelectionMiddleClickPaste,
@@ -49,6 +50,12 @@ describe('getDefaultSettings', () => {
 
   it('enables separate light terminal theme by default', () => {
     expect(getDefaultSettings('/tmp').terminalUseSeparateLightTheme).toBe(true)
+  })
+
+  it('shows the bundled wallpaper through new terminal profiles by default', () => {
+    expect(getDefaultSettings('/tmp').terminalBackgroundOpacity).toBe(
+      DEFAULT_TERMINAL_BACKGROUND_OPACITY
+    )
   })
 
   it('keeps inactive terminal panes readable by default', () => {

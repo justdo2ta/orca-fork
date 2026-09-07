@@ -1,6 +1,11 @@
+import { createHash } from 'node:crypto'
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { buildDispatchPreamble } from '../../orchestration/preamble'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  assertRunPolicyAllowsWorker,
+  buildRunPolicyGuidance
+} from '../../orchestration/run-policy-guidance'
 import { defineMethod, type RpcMethod } from '../core'
 import { assertOrchestrationWorktreeCreationSupported } from './orchestration-folder-worktree-placement'
 import {
@@ -37,11 +42,33 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS: RpcMethod[] = [
         )
       }
       const createsWorktree = params.worktree === 'new-top-level'
+      if (
+        params.policySnapshot &&
+        createHash('sha256').update(JSON.stringify(params.policySnapshot.policy)).digest('hex') !==
+          params.policySnapshot.policyHash
+      ) {
+        throw new OrchestrationError(
+          'policy_unreadable',
+          'The transferred Run policy snapshot failed its integrity check.'
+        )
+      }
       const { agent, launch } = prepareFederationAttachmentWorkerStart({
         params,
         createsWorktree,
         runtime
       })
+      assertRunPolicyAllowsWorker({ snapshot: params.policySnapshot, agent })
+      if (params.policySnapshot?.policy.schemaVersion === 2) {
+        const stage = params.policySnapshot.policy.workflow.stages.find(
+          (candidate) => candidate.id === params.stageId
+        )
+        if (!stage || stage.agent !== agent) {
+          throw new OrchestrationError(
+            'policy_stage_agent_mismatch',
+            `Remote Task stage ${params.stageId ?? '(missing)'} does not allow ${agent ?? 'an unknown agent'}.`
+          )
+        }
+      }
       if (createsWorktree) {
         await assertOrchestrationWorktreeCreationSupported({
           runtime,
@@ -235,7 +262,8 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS: RpcMethod[] = [
             workerHandle: terminalHandle,
             dispatchCapability: capability,
             devMode: params.devMode,
-            cliCommand: runtime.getTerminalOrchestrationCliCommand(terminalHandle)
+            cliCommand: runtime.getTerminalOrchestrationCliCommand(terminalHandle),
+            policyGuidance: buildRunPolicyGuidance(params.policySnapshot, agent)
           })
         )
         effects.push({

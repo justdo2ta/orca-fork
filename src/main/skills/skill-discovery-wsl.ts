@@ -172,6 +172,7 @@ export async function discoverSkillsInWsl(args: {
   distro: string
   homeDir: string
   cwd: string
+  projectPaths?: readonly string[]
   providerRootOverrides?: SkillProviderRootOverrides
 }): Promise<SkillDiscoveryResult> {
   // Plugin roots are resolved (in JS) from metadata this first wsl.exe call
@@ -194,6 +195,8 @@ export async function discoverSkillsInWsl(args: {
       homeDir: args.homeDir,
       cwd: args.cwd,
       repos: [],
+      projectPaths: args.projectPaths,
+      includeCwd: args.projectPaths === undefined,
       pathApi: pathPosix,
       providerRootOverrides: args.providerRootOverrides
     }),

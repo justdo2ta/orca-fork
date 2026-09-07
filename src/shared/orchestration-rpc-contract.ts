@@ -16,6 +16,13 @@ export const ORCHESTRATION_SKILL_COMMAND_ARGS = [
 export const ORCHESTRATION_LEGACY_RUN_ID = 'run_legacy_local'
 
 const ORCHESTRATION_MUTATION_METHODS = new Set([
+  'agentOrchestration.teamSaveV3',
+  'agentOrchestration.teamDeleteV3',
+  'agentOrchestration.teamStartV3',
+  'agentOrchestration.teamResumeV3',
+  'agentOrchestration.teamStopV3',
+  'agentOrchestration.teamFollowupV3',
+  'agentOrchestration.teamRecommendV3',
   'orchestration.runCreate',
   'orchestration.runUse',
   'orchestration.send',
@@ -35,13 +42,27 @@ const ORCHESTRATION_MUTATION_METHODS = new Set([
   'orchestration.federationAttachStart',
   'orchestration.federationAck',
   'orchestration.federationImport',
-  'orchestration.federationStop'
+  'orchestration.federationStop',
+  'agentOrchestration.playbookSave',
+  'agentOrchestration.playbookCloneTemplate',
+  'agentOrchestration.playbookDelete',
+  'agentOrchestration.playbookActivate',
+  'agentOrchestration.playbookDeactivate',
+  'agentOrchestration.playbookSaveV2',
+  'agentOrchestration.playbookPromoteV2',
+  'agentOrchestration.playbookDeleteV2',
+  'agentOrchestration.playbookActivateV2',
+  'agentOrchestration.playbookDeactivateV2'
 ])
 
 const RETIRED_ORCHESTRATION_METHODS = new Set(['orchestration.run', 'orchestration.runStop'])
 
 export function isRetiredOrchestrationMethod(method: string): boolean {
   return RETIRED_ORCHESTRATION_METHODS.has(method)
+}
+
+export function isOrchestrationRpcMethod(method: string): boolean {
+  return method.startsWith('orchestration.') || method.startsWith('agentOrchestration.')
 }
 
 export function isOrchestrationMutation(method: string, params: unknown): boolean {

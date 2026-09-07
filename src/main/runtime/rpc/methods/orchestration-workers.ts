@@ -1,6 +1,10 @@
 import type { TuiAgent } from '../../../../shared/tui-agent'
 import { buildDispatchPreamble } from '../../orchestration/preamble'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  assertRunPolicyAllowsWorker,
+  buildRunPolicyGuidance
+} from '../../orchestration/run-policy-guidance'
 import { defineMethod, type RpcMethod } from '../core'
 import { startFederatedWorker } from './orchestration-federated-worker-start'
 import { assertOrchestrationWorktreeCreationSupported } from './orchestration-folder-worktree-placement'
@@ -20,12 +24,13 @@ import {
 } from './orchestration-worker-setup-gate'
 import { failWorkerStartWithReceipt } from './orchestration-worker-start-receipt'
 import { prepareLocalWorkerStart } from './orchestration-worker-start-validation'
+import { fenceWorkerResources } from './orchestration-worker-resource-fence'
 
 export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
   defineMethod({
     name: 'orchestration.workerStart',
     params: WorkerStartParams,
-    handler: async (params, { runtime, orchestrationMutation }) => {
+    handler: async (params, { runtime, orchestrationMutation, signal }) => {
       const db = runtime.getOrchestrationDb()
       const coordinatorPane = runtime.getTerminalPaneKey(params.from)
       const run = coordinatorPane ? db.getCurrentRunForPane(coordinatorPane) : undefined
@@ -43,6 +48,9 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
         )
       }
 
+      const policySnapshot = db.getRunOrchestrationPolicySnapshot(run.id)
+      await fenceWorkerResources(runtime, db, run, task, params, policySnapshot, signal)
+
       if (params.on) {
         return startFederatedWorker({
           params,
@@ -50,6 +58,7 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
           db,
           runId: run.id,
           task,
+          policySnapshot,
           orchestrationMutation
         })
       }
@@ -57,7 +66,15 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
       const requestedWorktree = params.worktree ?? 'current'
       const createsWorktree =
         requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level'
-      const { agent, launch } = prepareLocalWorkerStart({ params, createsWorktree, runtime })
+      const prepared = prepareLocalWorkerStart({ params, createsWorktree, runtime })
+      let agent = prepared.agent
+      const { launch } = prepared
+      if (!params.terminal) {
+        assertRunPolicyAllowsWorker({
+          snapshot: policySnapshot,
+          agent
+        })
+      }
 
       const coordinatorTerminal = await runtime.showTerminal(params.from)
       const creationWorktree = createsWorktree
@@ -90,6 +107,9 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
             `Terminal ${params.terminal} is not running a recognized agent.`
           )
         }
+        if (policySnapshot) {
+          agent = (await runtime.getTerminalOrchestrationAgent(params.terminal)) ?? undefined
+        }
       }
 
       const startOptions = {
@@ -109,11 +129,18 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
             : 'orchestration_default'
           : 'existing_worktree'
       }
+      assertRunPolicyAllowsWorker({
+        snapshot: policySnapshot,
+        agent
+      })
       const started = db.createStartingWorkerDispatch({
         taskId: task.id,
         retryOf: params.retryOf,
         startOptions,
         runtimeEpoch: runtime.getRuntimeId(),
+        policyMaxParallel: policySnapshot?.policy.workflow.maxParallel,
+        policySnapshot,
+        policyAgent: agent,
         mutationReceipt: orchestrationMutation
       })
       const effects: WorkerEffect[] = []
@@ -229,7 +256,8 @@ export const ORCHESTRATION_WORKER_START_METHODS: RpcMethod[] = [
           workerHandle: terminalHandle,
           dispatchCapability: capability,
           devMode: params.devMode,
-          cliCommand: runtime.getTerminalOrchestrationCliCommand(terminalHandle)
+          cliCommand: runtime.getTerminalOrchestrationCliCommand(terminalHandle),
+          policyGuidance: buildRunPolicyGuidance(policySnapshot, agent)
         })
         await runtime.sendTerminalAgentPrompt(terminalHandle, preamble)
         effects.push({

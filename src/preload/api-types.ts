@@ -1,4 +1,5 @@
 import type { ElectronAPI } from '@electron-toolkit/preload'
+import type { ConversationApi } from '../shared/conversation-types'
 import type {
   ClaudeAccountsApi,
   CodexAccountsApi,
@@ -66,6 +67,7 @@ import type { FolderWorkspacesApi, SparsePresetsApi, WorktreeApi } from './api/w
 type Merged<T> = { [K in keyof T]: T[K] }
 
 export type PreloadApi = {
+  conversation: ConversationApi
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi

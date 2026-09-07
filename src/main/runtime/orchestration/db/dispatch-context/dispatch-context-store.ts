@@ -9,9 +9,9 @@ import type { OrchestrationDb } from '../orchestration-db'
 export const DISPATCH_CONTEXT_CLAIM_SQL = `INSERT INTO dispatch_contexts (
   id, run_id, task_id, contract_version, launch_token_hash,
   assignee_handle, assignee_pane_key, process_incarnation,
-  status, failure_count, dispatched_at
+  attempt_index, handoff_reason, status, failure_count, dispatched_at
 )
-SELECT ?, run_id, id, ?, ?, ?, ?, ?, 'dispatched', ?, datetime('now')
+SELECT ?, run_id, id, ?, ?, ?, ?, ?, ?, ?, 'dispatched', ?, datetime('now')
 FROM tasks
 WHERE id = ? AND status = 'ready'
   AND NOT EXISTS (
@@ -67,6 +67,7 @@ export function createDispatchContext(
     .prepare('SELECT MAX(failure_count) as max_failures FROM dispatch_contexts WHERE task_id = ?')
     .get(taskId) as { max_failures: number | null } | undefined
   const priorFailures = prior?.max_failures ?? 0
+  const attemptIndex = nextDispatchAttemptIndex(this, taskId)
 
   const paneSuffix =
     assigneePaneKey && parsePaneKey(assigneePaneKey) ? paneKeyMatchSuffix(assigneePaneKey) : null
@@ -82,6 +83,8 @@ export function createDispatchContext(
         assigneeHandle,
         assigneePaneKey ?? null,
         processIncarnation ?? null,
+        attemptIndex,
+        attemptIndex > 1 ? 'manual' : null,
         priorFailures,
         taskId,
         assigneeHandle,
@@ -114,6 +117,15 @@ export function createDispatchContext(
     this.db.exec('RELEASE create_dispatch_context')
     throw error
   }
+}
+
+function nextDispatchAttemptIndex(db: OrchestrationDb, taskId: string): number {
+  const row = db.db
+    .prepare(
+      'SELECT COALESCE(MAX(attempt_index), 0) + 1 AS attempt_index FROM dispatch_contexts WHERE task_id = ?'
+    )
+    .get(taskId) as { attempt_index: number }
+  return row.attempt_index
 }
 
 export function getDispatchContext(

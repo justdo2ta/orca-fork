@@ -29,7 +29,10 @@ import {
 import { OrchestrationSkillAgentCoverage } from './OrchestrationSkillAgentCoverage'
 import { SkillUsageExamplesSection } from './SkillUsageExamplesSection'
 import { OrchestrationSkillPromptDialog } from './OrchestrationSkillPromptDialog'
+import { OrchestrationPlaybookManager } from './OrchestrationPlaybookManager'
 import { translate } from '@/i18n/i18n'
+import { AgentTeamManager } from '@/components/agent-teams/AgentTeamManager'
+import { teamText } from '@/components/agent-teams/team-copy'
 
 const EXAMPLE_ICONS = {
   handoff: ArrowRightLeft,
@@ -90,6 +93,14 @@ export function OrchestrationPane(): React.JSX.Element {
       keywords={getOrchestrationPaneSearchEntries()[0].keywords}
       className="space-y-5 py-2"
     >
+      <AgentTeamManager />
+      <details className="space-y-3">
+        <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+          {teamText('advancedPlaybooks')}
+        </summary>
+        <OrchestrationPlaybookManager />
+      </details>
+
       <AgentSkillSetupPanel
         title={translate(
           'auto.components.settings.OrchestrationPane.07641b9768',

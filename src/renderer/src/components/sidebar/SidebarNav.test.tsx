@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   openActivityPage: vi.fn(),
   openMobilePage: vi.fn(),
   openArtifactsPage: vi.fn(),
+  setActiveWorktree: vi.fn(),
+  setActiveView: vi.fn(),
   openModal: vi.fn(),
   updateSettings: vi.fn(),
   refreshPreflightStatus: vi.fn(),
@@ -130,6 +132,11 @@ function setSidebarState({
     settings,
     repos,
     activeView: 'worktrees',
+    activeWorktreeId: null,
+    activePendingCreationId: null,
+    pendingWorktreeCreations: {},
+    setActiveWorktree: mocks.setActiveWorktree,
+    setActiveView: mocks.setActiveView,
     openTaskPage: mocks.openTaskPage,
     openAutomationsPage: mocks.openAutomationsPage,
     openActivityPage: mocks.openActivityPage,
@@ -222,6 +229,29 @@ describe('SidebarNav', () => {
 
   it('hides the Agents entry while settings are loading', () => {
     expect(shouldShowAgentsButton(null)).toBe(false)
+  })
+
+  it('opens AI Chat below Orca Mobile without requiring a project', async () => {
+    setSidebarState({ repos: [] })
+    const container = await renderSidebarNav()
+    const mobile = getButtonByText(container, 'Orca Mobile')
+    const chat = getButtonByText(container, 'AI Chat')
+    expect(mobile.closest('[data-testid="context-menu"]')?.nextElementSibling).toBe(chat)
+    expect(chat.getAttribute('aria-current')).toBeNull()
+
+    await clickButton(chat)
+
+    expect(mocks.setActiveWorktree).toHaveBeenCalledWith(null)
+    expect(mocks.setActiveView).toHaveBeenCalledWith('terminal')
+  })
+
+  it('keeps the current AI Chat entry visible when Orca Mobile is hidden', async () => {
+    setSidebarState({ settings: { ...getDefaultSettings('/tmp'), showMobileButton: false } })
+    mocks.state.activeView = 'terminal'
+    const container = await renderSidebarNav()
+
+    expect(queryButtonByText(container, 'Orca Mobile')).toBeNull()
+    expect(getButtonByText(container, 'AI Chat').getAttribute('aria-current')).toBe('page')
   })
 
   it('hides the Agents entry while the experimental Agents view is off', () => {

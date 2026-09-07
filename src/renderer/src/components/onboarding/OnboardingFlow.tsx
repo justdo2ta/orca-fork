@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/store'
 import { cn } from '@/lib/utils'
 import { isEditableTarget } from '@/lib/editable-target'
 import { getScreenSubmitModifierLabel, isScreenSubmitShortcut } from '@/lib/screen-submit-shortcut'
@@ -115,8 +118,33 @@ export default function OnboardingFlow({
   const footerPrimaryLabel =
     busyLabel ?? (currentStep.id === 'notifications' ? 'Add your first project' : 'Continue')
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false)
+  const [openingChat, setOpeningChat] = useState(false)
+  const openingChatRef = useRef(false)
   const skipConfirmAdvancedViaRef = useRef<'button' | 'keyboard'>('button')
   const { next: flowNext, dismissOnboarding: flowDismissOnboarding } = flow
+
+  const startChat = async (): Promise<void> => {
+    if (openingChatRef.current || busyLabel) {
+      return
+    }
+    openingChatRef.current = true
+    setOpeningChat(true)
+    try {
+      if (flow.selectedAgent) {
+        await flow.updateSettings({ defaultTuiAgent: flow.selectedAgent })
+      }
+      if (await flowDismissOnboarding('button')) {
+        const state = useAppStore.getState()
+        state.setActiveWorktree(null)
+        state.setActiveView('terminal')
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    } finally {
+      openingChatRef.current = false
+      setOpeningChat(false)
+    }
+  }
 
   const requestSkipConfirmation = useCallback(
     (advancedVia: 'button' | 'keyboard') => {
@@ -314,6 +342,14 @@ export default function OnboardingFlow({
               )}
             </div>
 
+            <Button
+              variant="link"
+              className="mt-4 w-fit px-0"
+              disabled={Boolean(busyLabel) || openingChat}
+              onClick={() => void startChat()}
+            >
+              {translate('conversation.startWithoutProject', 'Start chatting without a project')}
+            </Button>
             <OnboardingFooter
               shouldShowSkipToProjectSetup={shouldShowSkipToProjectSetup}
               busyLabel={busyLabel}

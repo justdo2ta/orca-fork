@@ -3,6 +3,7 @@ import type { RpcContext } from '../core'
 import { createOrchestrationRpcHarness } from './orchestration-rpc-test-harness'
 import type { OrchestrationDb } from '../../orchestration/db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
+import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 
 describe('orchestration RPC methods', () => {
   const h = createOrchestrationRpcHarness()
@@ -194,6 +195,18 @@ describe('orchestration RPC methods', () => {
   })
 
   describe('orchestration.dispatch', () => {
+    function snapshotActivePlaybook(): void {
+      const run = db.getCurrentRunForPane(coordinatorPaneKey)
+      const playbook = db.saveOrchestrationPlaybook({
+        name: 'Enforced',
+        policy: structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      })
+      db.snapshotRunOrchestrationPolicy({
+        runId: run!.id,
+        explicitPlaybookId: playbook.id
+      })
+    }
+
     function provideInjectIdentity(handle = 'term_a'): void {
       vi.mocked(runtime.getTerminalPaneKey).mockImplementation((candidate) =>
         candidate === handle ? `tab_worker:${handle}` : coordinatorPaneKey
@@ -431,6 +444,25 @@ describe('orchestration RPC methods', () => {
       expect(db.getDispatchContext(task.id)).toBeUndefined()
     })
 
+    it('previews active policy guidance but requires worker-start for real dispatch', async () => {
+      setup()
+      snapshotActivePlaybook()
+      const task = db.createTask({ spec: 'policy-bound work' })
+
+      const preview = (await call('orchestration.dispatch', {
+        task: task.id,
+        to: 'term_a',
+        dryRun: true
+      })) as { preamble: string }
+
+      expect(preview.preamble).toContain('활성 오케스트레이션 플레이북')
+      expect(preview.preamble).toContain('코디네이터: Codex')
+      await expect(call('orchestration.dispatch', { task: task.id, to: 'term_a' })).rejects.toThrow(
+        'worker-start --agent'
+      )
+      expect(db.getTask(task.id)?.status).toBe('ready')
+    })
+
     it('returnPreamble includes preamble in the response', async () => {
       setup()
       const task = db.createTask({ spec: 'work' })
@@ -499,6 +531,27 @@ describe('orchestration RPC methods', () => {
 
       expect(result.dispatch).toBeNull()
       expect(result.preamble).toContain('build feature')
+    })
+
+    it('--preamble includes the immutable Run policy snapshot', async () => {
+      setup()
+      const run = db.getCurrentRunForPane(coordinatorPaneKey)
+      const playbook = db.saveOrchestrationPlaybook({
+        name: 'Review policy',
+        policy: structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      })
+      db.snapshotRunOrchestrationPolicy({
+        runId: run!.id,
+        explicitPlaybookId: playbook.id
+      })
+      const task = db.createTask({ spec: 'review me' })
+
+      const result = (await call('orchestration.dispatchShow', {
+        task: task.id,
+        preamble: true
+      })) as { preamble: string }
+
+      expect(result.preamble).toContain('플레이북: Review policy · 개정 1')
     })
 
     it('--preamble throws for unknown task', async () => {

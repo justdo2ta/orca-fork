@@ -44,6 +44,7 @@ describe('OnboardingFlow', () => {
     expect(html).not.toContain('Explore Orca')
     expect(html).not.toContain('Take the tour')
     expect(html).toContain('Add your first project')
+    expect(html).toContain('Start chatting without a project')
     expect(html).not.toContain('Point Orca at some code')
   })
 

@@ -84,7 +84,7 @@ describe('electron-builder config', () => {
     const packs = (repoPath) => isPacked(join('/app', repoPath), { isDirectory: () => false })
 
     for (const devBundlePath of [
-      'out/electron-dev/1a2b3c4d5e6f/Orca: dev.app/Contents/MacOS/Electron',
+      'out/electron-dev/1a2b3c4d5e6f/Justdo2ta Orca: dev.app/Contents/MacOS/Electron',
       'out/electron-dev/1a2b3c4d5e6f/orca-dev-electron-app.json'
     ]) {
       expect(packs(devBundlePath)).toBe(false)

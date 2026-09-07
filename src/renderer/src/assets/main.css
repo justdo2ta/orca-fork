@@ -136,6 +136,7 @@
     'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
     monospace;
   --radius: 0.625rem;
+  --app-wallpaper-surface-opacity: 92%;
   --orca-security-background: #fff;
   --orca-security-foreground: #0a0a0a;
   --orca-security-card: #fff;
@@ -710,6 +711,77 @@
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
+  background-color: var(--background);
+}
+
+.app-wallpaper-background-surface {
+  background-color: var(--background);
+}
+
+.app-wallpaper-card-surface,
+.app-wallpaper-tab-surface {
+  background-color: var(--card);
+}
+
+.app-wallpaper-titlebar-surface {
+  background-color: var(--bg-titlebar, var(--card));
+}
+
+.app-wallpaper-worktree-sidebar-surface {
+  background-color: var(--app-wallpaper-worktree-sidebar-surface, var(--worktree-sidebar));
+}
+
+.app-wallpaper-sidebar-surface {
+  background-color: var(--sidebar);
+}
+
+html.native-shell .app-layout .app-wallpaper-background-surface {
+  background-color: color-mix(
+    in srgb,
+    var(--background) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
+}
+
+html.native-shell .app-layout .app-wallpaper-card-surface {
+  background-color: color-mix(
+    in srgb,
+    var(--card) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
+}
+
+html.native-shell .app-layout .app-wallpaper-tab-surface {
+  background-color: transparent;
+}
+
+html.native-shell .app-layout .app-wallpaper-titlebar-surface {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-titlebar, var(--card)) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
+}
+
+html.native-shell .app-layout .app-wallpaper-tab-surface[data-active='true'] {
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+html.native-shell .app-layout .app-wallpaper-worktree-sidebar-surface {
+  background-color: color-mix(
+    in srgb,
+    var(--app-wallpaper-worktree-sidebar-surface, var(--worktree-sidebar))
+      var(--app-wallpaper-worktree-sidebar-opacity, var(--app-wallpaper-surface-opacity)),
+    transparent
+  );
+}
+
+html.native-shell .app-layout .app-wallpaper-sidebar-surface {
+  background-color: color-mix(
+    in srgb,
+    var(--sidebar) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
 }
 
 /* Why: native windows have a stable content box and need no wake-time viewport reflow. */
@@ -718,6 +790,13 @@ html.native-shell body,
 html.native-shell #root,
 html.native-shell .app-layout {
   height: 100%;
+}
+
+html.native-shell .app-layout {
+  background-image: url('./default-wallpaper.jpeg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 /* Tab-group split resize handle — wide hit area, visible center line. */
@@ -794,6 +873,14 @@ html.native-shell .app-layout {
   user-select: none;
 }
 
+html.native-shell .titlebar {
+  background: color-mix(
+    in srgb,
+    var(--bg-titlebar, var(--card)) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
+}
+
 /* Why: workspace view still needs a full titlebar-height strip above the
    sidebar so the native macOS traffic lights and sidebar chrome sit in the
    same vertical band they use in settings/landing. The center and right
@@ -809,7 +896,7 @@ html.native-shell .app-layout {
   flex-shrink: 0;
   /* Why: in workspace view this strip sits directly above the worktree
      sidebar — match its surface so the left column reads as one panel. */
-  background: var(--worktree-sidebar);
+  background: var(--app-wallpaper-worktree-sidebar-surface, var(--worktree-sidebar));
   /* Why: draw the divider via inset shadow instead of border-bottom so the
      flex content area spans the full 36px. With border-bottom + border-box,
      the content area shrinks to 35px and flex-centered controls land at
@@ -823,10 +910,27 @@ html.native-shell .app-layout {
   user-select: none;
 }
 
+html.native-shell .titlebar-left {
+  background: color-mix(
+    in srgb,
+    var(--app-wallpaper-worktree-sidebar-surface, var(--worktree-sidebar))
+      var(--app-wallpaper-worktree-sidebar-opacity, var(--app-wallpaper-surface-opacity)),
+    transparent
+  );
+}
+
 /* Why: when the sidebar is collapsed this header floats over the tab strip,
    so keep the standard titlebar surface instead of the sidebar tint. */
 .titlebar-left-floating {
   background: var(--bg-titlebar, var(--card));
+}
+
+html.native-shell .titlebar-left-floating {
+  background: color-mix(
+    in srgb,
+    var(--bg-titlebar, var(--card)) var(--app-wallpaper-surface-opacity),
+    transparent
+  );
 }
 
 .titlebar-traffic-light-pad {

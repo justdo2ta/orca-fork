@@ -31,6 +31,7 @@ export type PreambleParams = {
   // Why: prompt-returning agents should idle after worker_done, while bare
   // shells have no agent prompt for Orca to reuse.
   workerKind?: 'prompt-returning-agent' | 'bare-shell'
+  policyGuidance?: string
 }
 
 // Why: 5 minutes is frequent enough that the coordinator's stale-heartbeat
@@ -137,8 +138,9 @@ ${postDoneInstructions}`
   // of discovering it via stale line numbers in artifacts later.
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
+  const policy = params.policyGuidance ? `\n\n${params.policyGuidance}` : ''
 
-  return `${header}${drift}
+  return `${header}${drift}${policy}
 
 === TASK ===
 ${params.taskSpec}`

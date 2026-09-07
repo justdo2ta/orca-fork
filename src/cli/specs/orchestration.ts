@@ -7,10 +7,19 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     path: ['orchestration', 'run-create'],
     summary: 'Create and bind a lightweight orchestration Run',
     usage:
-      'orca orchestration run-create --objective <text> [--from <handle>] [--retry-request <id>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'objective', 'from', 'retry-request'],
+      'orca orchestration run-create --objective <text> [--project-id <id>] [--playbook <id>] [--playbook-revision <n>] [--from <handle>] [--retry-request <id>] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'objective',
+      'project-id',
+      'playbook',
+      'playbook-revision',
+      'from',
+      'retry-request'
+    ],
     notes: [
       'A Run is a namespace and home inbox. It never schedules or places workers.',
+      'Project playbooks override the active Global playbook. --playbook selects one saved playbook explicitly for this Run.',
       '--retry-request is only for exact recovery after an unknown mutation result.'
     ]
   },
@@ -128,12 +137,13 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     path: ['orchestration', 'task-create'],
     summary: 'Create an orchestration task',
     usage:
-      'orca orchestration task-create --spec <text> [--task-title <text>] [--display-name <text>] [--deps <json_array>] [--parent <task_id>] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json]',
+      'orca orchestration task-create --spec <text> [--task-title <text>] [--display-name <text>] [--stage <stage_id>] [--deps <json_array>] [--parent <task_id>] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'spec',
       'task-title',
       'display-name',
+      'stage',
       'deps',
       'parent',
       'run',

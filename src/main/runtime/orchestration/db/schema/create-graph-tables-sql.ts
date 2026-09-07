@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   created_by_run_generation INTEGER,
   task_title    TEXT,
   display_name  TEXT,
+  stage_id      TEXT,
   spec          TEXT NOT NULL,
   status        TEXT NOT NULL DEFAULT 'pending'
     CHECK(status IN (
@@ -121,6 +122,9 @@ CREATE TABLE IF NOT EXISTS dispatch_contexts (
   capability_hash     TEXT,
   process_incarnation TEXT,
   capability_revoked_at TEXT,
+  retry_of_dispatch_id TEXT,
+  attempt_index       INTEGER,
+  handoff_reason      TEXT CHECK(handoff_reason IN ('retry', 'codex-handoff', 'manual')),
   status              TEXT NOT NULL DEFAULT 'pending'
     CHECK(status IN ('pending', 'dispatched', 'completed', 'failed', 'circuit_broken')),
   failure_count       INTEGER NOT NULL DEFAULT 0,
@@ -136,7 +140,6 @@ CREATE TABLE IF NOT EXISTS dispatch_contexts (
 CREATE INDEX IF NOT EXISTS idx_dispatch_task ON dispatch_contexts(task_id);
 CREATE INDEX IF NOT EXISTS idx_dispatch_status ON dispatch_contexts(status);
 CREATE INDEX IF NOT EXISTS idx_dispatch_assignee_handle ON dispatch_contexts(assignee_handle);
-
 CREATE TABLE IF NOT EXISTS decision_gates (
   id            TEXT PRIMARY KEY,
   run_id        TEXT NOT NULL DEFAULT '${LEGACY_RUN_ID}',

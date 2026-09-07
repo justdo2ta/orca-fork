@@ -167,6 +167,32 @@ export function getLatestDispatchForTerminal(
     .get(handle) as DispatchContextRow | undefined
 }
 
+export function listActiveRunDispatchIds(this: OrchestrationDb, runId: string): string[] {
+  const rows = this.db
+    .prepare(
+      `SELECT id FROM dispatch_contexts
+       WHERE run_id = ? AND status IN ('pending', 'dispatched')
+       ORDER BY dispatched_at, id`
+    )
+    .all(runId) as unknown as { id: string }[]
+  return rows.map((row) => row.id)
+}
+
+export function listActiveRunDispatchStageIds(this: OrchestrationDb, runId: string): string[] {
+  const rows = this.db
+    .prepare(
+      `SELECT task.stage_id
+       FROM dispatch_contexts dispatch
+       JOIN tasks task ON task.id = dispatch.task_id
+       WHERE dispatch.run_id = ?
+         AND dispatch.status IN ('pending', 'dispatched')
+         AND task.stage_id IS NOT NULL
+       ORDER BY dispatch.dispatched_at, dispatch.id`
+    )
+    .all(runId) as unknown as { stage_id: string }[]
+  return rows.map((row) => row.stage_id)
+}
+
 export type DispatchLookupMethods = {
   getActiveDispatchForTerminal: typeof getActiveDispatchForTerminal
   hasAnyDispatchContexts: typeof hasAnyDispatchContexts
@@ -175,6 +201,8 @@ export type DispatchLookupMethods = {
   isDispatchMessageSender: typeof isDispatchMessageSender
   findActiveDispatchForAssignee: typeof findActiveDispatchForAssignee
   getLatestDispatchForTerminal: typeof getLatestDispatchForTerminal
+  listActiveRunDispatchIds: typeof listActiveRunDispatchIds
+  listActiveRunDispatchStageIds: typeof listActiveRunDispatchStageIds
 }
 
 export function attachDispatchLookup(ctor: { prototype: object }): void {
@@ -185,6 +213,8 @@ export function attachDispatchLookup(ctor: { prototype: object }): void {
     getActiveDispatchMailboxOwners,
     isDispatchMessageSender,
     findActiveDispatchForAssignee,
-    getLatestDispatchForTerminal
+    getLatestDispatchForTerminal,
+    listActiveRunDispatchIds,
+    listActiveRunDispatchStageIds
   })
 }

@@ -22,7 +22,10 @@ import type {
 } from '../../shared/orchestration-worker-output'
 import type { NativeChatMessage } from '../../shared/native-chat-types'
 import type { RuntimeStatus, RuntimeTerminalRead } from '../../shared/runtime-types'
-import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../../shared/protocol-version'
+import {
+  ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY,
+  ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY
+} from '../../shared/protocol-version'
 import { orchestrationMigrationData } from '../../shared/orchestration-rpc-contract'
 import { ORCHESTRATION_RUN_PAGE_LIMIT } from '../../shared/orchestration-run-pagination'
 import {
@@ -486,16 +489,71 @@ function safeJson(value: unknown): string {
   }
 }
 
+type RunPolicySummary = {
+  playbookName: string
+  playbookRevision: number
+  source: 'explicit' | 'project' | 'global'
+  scope: { kind: 'global' } | { kind: 'project'; projectId: string }
+}
+
+type RunPolicyUnreadableSummary = {
+  playbookName: string
+  playbookRevision: number
+  errorCode: 'policy_unreadable'
+  error: string
+}
+
+type RunCreateResult = {
+  run: { id: string; objective: string; consumer_generation: number }
+  policySnapshot: RunPolicySummary | null
+}
+
+function formatRunPolicySummary(
+  snapshot: RunPolicySummary | null | undefined,
+  unreadable?: RunPolicyUnreadableSummary | null
+): string {
+  if (unreadable) {
+    return `Policy: unreadable · ${unreadable.playbookName} · revision ${unreadable.playbookRevision}\n${unreadable.errorCode}: ${unreadable.error}`
+  }
+  if (!snapshot) {
+    return 'Policy: none (no immutable playbook snapshot)'
+  }
+  const scope = snapshot.scope.kind === 'global' ? 'Global' : `Project ${snapshot.scope.projectId}`
+  return `Policy: ${snapshot.playbookName} · revision ${snapshot.playbookRevision} · ${snapshot.source} · ${scope}`
+}
+
+function formatRunCreateResult(result: RunCreateResult): string {
+  const created = `Run ${result.run.id} created and bound: ${result.run.objective}`
+  const snapshot = result.policySnapshot
+  return `${created}\n${formatRunPolicySummary(snapshot)}`
+}
+
 export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
   'orchestration run-create': async ({ flags, client, cwd, json }) => {
+    const projectId = getOptionalStringFlag(flags, 'project-id')
+    const playbookId = getOptionalStringFlag(flags, 'playbook')
+    const expectedPlaybookRevision = getOptionalPositiveIntegerFlag(flags, 'playbook-revision')
+    if (expectedPlaybookRevision !== undefined && !playbookId) {
+      throw new RuntimeClientError('invalid_argument', '--playbook-revision requires --playbook.')
+    }
+    if (projectId || playbookId) {
+      const status = await client.call<RuntimeStatus>('status.get')
+      if (!status.result.capabilities?.includes(ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY)) {
+        throw new RuntimeClientError(
+          'incompatible_runtime',
+          'The connected Orca runtime does not support saved orchestration playbooks. Update or restart Orca and try again.'
+        )
+      }
+    }
     const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
-    const result = await callMutation<{
-      run: { id: string; objective: string; consumer_generation: number }
-    }>(client, flags, 'orchestration.runCreate', {
+    const result = await callMutation<RunCreateResult>(client, flags, 'orchestration.runCreate', {
       objective: getRequiredStringFlag(flags, 'objective'),
-      from
+      from,
+      ...(projectId ? { projectId } : {}),
+      ...(playbookId ? { playbookId } : {}),
+      ...(expectedPlaybookRevision === undefined ? {} : { expectedPlaybookRevision })
     })
-    printResult(result, json, (r) => `Run ${r.run.id} created and bound: ${r.run.objective}`)
+    printResult(result, json, formatRunCreateResult)
   },
 
   'orchestration run-use': async ({ flags, client, cwd, json }) => {
@@ -514,9 +572,13 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
     const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
     const result = await client.call<{
       run: { id: string; objective: string } | null
+      policySnapshot?: RunPolicySummary | null
+      policyUnreadable?: RunPolicyUnreadableSummary | null
     }>('orchestration.runCurrent', { from })
     printResult(result, json, (r) =>
-      r.run ? `${r.run.id} ${r.run.objective}` : 'No Run is bound to this terminal.'
+      r.run
+        ? `${r.run.id} ${r.run.objective}\n${formatRunPolicySummary(r.policySnapshot, r.policyUnreadable)}`
+        : 'No Run is bound to this terminal.'
     )
   },
 
@@ -550,13 +612,14 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
         legacy: number
         created_at: string
       }
+      policySnapshot?: RunPolicySummary | null
+      policyUnreadable?: RunPolicyUnreadableSummary | null
     }>('orchestration.runShow', { id: getRequiredStringFlag(flags, 'id') })
     printResult(
       result,
       json,
       (r) =>
-        `${r.run.id}${r.run.legacy ? ' [legacy, inspect only]' : ''} ${r.run.objective}\n` +
-        `consumer generation ${r.run.consumer_generation}; created ${r.run.created_at}`
+        `${r.run.id}${r.run.legacy ? ' [legacy, inspect only]' : ''} ${r.run.objective}\nconsumer generation ${r.run.consumer_generation}; created ${r.run.created_at}\n${formatRunPolicySummary(r.policySnapshot, r.policyUnreadable)}`
     )
   },
 
@@ -791,6 +854,7 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
         spec: getRequiredStringFlag(flags, 'spec'),
         taskTitle: getOptionalStringFlag(flags, 'task-title'),
         displayName: getOptionalStringFlag(flags, 'display-name'),
+        stageId: getOptionalStringFlag(flags, 'stage'),
         deps: getOptionalStringFlag(flags, 'deps'),
         parent: getOptionalStringFlag(flags, 'parent'),
         run: getOptionalStringFlag(flags, 'run'),
@@ -1103,6 +1167,7 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
       injected?: boolean
       dryRun?: boolean
       preamble?: string
+      policyUnreadable?: RunPolicyUnreadableSummary | null
     }>(client, flags, 'orchestration.dispatch', {
       task: getRequiredStringFlag(flags, 'task'),
       run: getOptionalStringFlag(flags, 'run'),
@@ -1115,7 +1180,10 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (r) => {
       if (r.dryRun) {
-        return r.preamble ?? ''
+        const preview = r.preamble ?? ''
+        return r.policyUnreadable
+          ? `${preview}\n\n${formatRunPolicySummary(null, r.policyUnreadable)}`
+          : preview
       }
       const base = `Dispatched ${r.dispatch?.task_id} -> ${r.dispatch?.id} [${r.dispatch?.status}]`
       return r.preamble ? `${base}\n\n--- Preamble ---\n${r.preamble}` : base
@@ -1222,6 +1290,7 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
     const result = await client.call<{
       dispatch: { id: string; task_id: string; status: string } | null
       preamble?: string
+      policyUnreadable?: RunPolicyUnreadableSummary | null
     }>('orchestration.dispatchShow', {
       task: getRequiredStringFlag(flags, 'task'),
       preamble: showPreamble,
@@ -1230,12 +1299,19 @@ export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (r) => {
       if (r.preamble && showPreamble) {
-        return r.preamble
+        return r.policyUnreadable
+          ? `${r.preamble}\n\n${formatRunPolicySummary(null, r.policyUnreadable)}`
+          : r.preamble
       }
       if (!r.dispatch) {
-        return 'No dispatch context found.'
+        return r.policyUnreadable
+          ? `No dispatch context found.\n${formatRunPolicySummary(null, r.policyUnreadable)}`
+          : 'No dispatch context found.'
       }
-      return `${r.dispatch.id} task=${r.dispatch.task_id} [${r.dispatch.status}]`
+      const dispatch = `${r.dispatch.id} task=${r.dispatch.task_id} [${r.dispatch.status}]`
+      return r.policyUnreadable
+        ? `${dispatch}\n${formatRunPolicySummary(null, r.policyUnreadable)}`
+        : dispatch
     })
   },
 

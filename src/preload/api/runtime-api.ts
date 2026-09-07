@@ -5,7 +5,10 @@ import type {
   RuntimeSyncWindowGraphResult,
   RuntimeTerminalDriverState
 } from '../../shared/runtime-types'
-import type { RuntimeRpcResponse } from '../../shared/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../../shared/runtime-rpc-envelope'
 import type { PublicKnownRuntimeEnvironment } from '../../shared/runtime-environments'
 import type { VerifyAndAddRuntimeEnvironmentResult } from '../../shared/remote-pairing-verification'
 
@@ -20,7 +23,9 @@ export type RuntimeApi = {
       graph: RuntimeRendererSyncWindowGraph
     ) => Promise<RuntimeSyncWindowGraphResult>
     getStatus: () => Promise<RuntimeStatus>
-    call: (args: { method: string; params?: unknown }) => Promise<RuntimeRpcResponse<unknown>>
+    call: (
+      args: { method: string; params?: unknown } & RuntimeOrchestrationEnvelope
+    ) => Promise<RuntimeRpcResponse<unknown>>
     getTerminalFitOverrides: () => Promise<
       { ptyId: string; mode: 'mobile-fit' | 'remote-desktop-fit'; cols: number; rows: number }[]
     >
@@ -82,13 +87,15 @@ export type RuntimeApi = {
     }) => Promise<RuntimeRpcResponse<RuntimeStatus>>
     // Why: system resume / browser online advance pending shared-control reconnect timers only.
     retryConnectionsNow?: () => Promise<void>
-    call: (args: {
-      selector: string
-      method: string
-      params?: unknown
-      timeoutMs?: number
-      expectedEnvironmentPairingRevision?: number
-    }) => Promise<RuntimeRpcResponse<unknown>>
+    call: (
+      args: {
+        selector: string
+        method: string
+        params?: unknown
+        timeoutMs?: number
+        expectedEnvironmentPairingRevision?: number
+      } & RuntimeOrchestrationEnvelope
+    ) => Promise<RuntimeRpcResponse<unknown>>
     subscribe: (
       args: {
         selector: string
@@ -96,7 +103,7 @@ export type RuntimeApi = {
         params?: unknown
         timeoutMs?: number
         expectedEnvironmentPairingRevision?: number
-      },
+      } & RuntimeOrchestrationEnvelope,
       callbacks: {
         onResponse: (response: RuntimeRpcResponse<unknown>) => void
         onBinary?: (bytes: Uint8Array<ArrayBufferLike>) => void

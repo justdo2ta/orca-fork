@@ -4,6 +4,7 @@ import { createOrchestrationRpcHarness } from './orchestration-rpc-test-harness'
 import type { OrchestrationDb } from '../../orchestration/db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/constants'
+import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 
 describe('orchestration RPC methods', () => {
   const h = createOrchestrationRpcHarness()
@@ -25,6 +26,18 @@ describe('orchestration RPC methods', () => {
   }
 
   describe('composed workers', () => {
+    function snapshotActivePlaybook(maxParallel?: number): void {
+      const policy = structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      if (maxParallel !== undefined) {
+        policy.workflow.maxParallel = maxParallel
+      }
+      const playbook = db.saveOrchestrationPlaybook({ name: 'Enforced', policy })
+      db.snapshotRunOrchestrationPolicy({
+        runId: db.getCurrentRunForPane(coordinatorPaneKey)!.id,
+        explicitPlaybookId: playbook.id
+      })
+    }
+
     function mockCurrentWorkerStart(options?: { ready?: boolean }): void {
       vi.mocked(runtime.getTerminalPaneKey).mockImplementation((handle) =>
         handle === 'term_coord'
@@ -102,6 +115,83 @@ describe('orchestration RPC methods', () => {
         'term_worker',
         expect.stringContaining('--dispatch-capability dcap_')
       )
+    })
+
+    it('enforces the saved worker allowlist before creating resources', async () => {
+      setup()
+      snapshotActivePlaybook()
+      mockCurrentWorkerStart()
+      const task = db.createTask({ spec: 'attempt undeclared worker' })
+
+      await expect(
+        call('orchestration.workerStart', {
+          task: task.id,
+          from: 'term_coord',
+          agent: 'codex'
+        })
+      ).rejects.toMatchObject({ code: 'policy_worker_not_allowed' })
+      expect(runtime.createTerminal).not.toHaveBeenCalled()
+      expect(db.getTask(task.id)?.status).toBe('ready')
+    })
+
+    it('fails closed before creating resources when the Run snapshot is unreadable', async () => {
+      setup()
+      snapshotActivePlaybook()
+      mockCurrentWorkerStart()
+      const run = db.getCurrentRunForPane(coordinatorPaneKey)!
+      const task = db.createTask({ spec: 'do not start under unreadable policy' })
+      db.db
+        .prepare('UPDATE orchestration_run_policy_snapshots SET policy_hash = ? WHERE run_id = ?')
+        .run('invalid-hash', run.id)
+
+      await expect(
+        call('orchestration.workerStart', {
+          task: task.id,
+          from: 'term_coord',
+          agent: 'claude'
+        })
+      ).rejects.toMatchObject({ code: 'policy_unreadable' })
+      expect(runtime.createTerminal).not.toHaveBeenCalled()
+      expect(db.getTask(task.id)?.status).toBe('ready')
+    })
+
+    it('injects the selected Claude role from the immutable Run policy', async () => {
+      setup()
+      snapshotActivePlaybook()
+      mockCurrentWorkerStart()
+      const task = db.createTask({ spec: 'review the implementation' })
+
+      await call('orchestration.workerStart', {
+        task: task.id,
+        from: 'term_coord',
+        agent: 'claude'
+      })
+
+      expect(runtime.sendTerminalAgentPrompt).toHaveBeenCalledWith(
+        'term_worker',
+        expect.stringMatching(/활성 오케스트레이션 플레이북[\s\S]*접근 모드: 읽기 전용/)
+      )
+    })
+
+    it('enforces the active policy parallel limit before starting a worker', async () => {
+      setup()
+      snapshotActivePlaybook(1)
+      mockCurrentWorkerStart()
+      const activeTask = db.createTask({ spec: 'already active' })
+      db.createDispatchContext(activeTask.id, 'term_existing')
+      const queuedTask = db.createTask({ spec: 'must wait' })
+
+      await expect(
+        call('orchestration.workerStart', {
+          task: queuedTask.id,
+          from: 'term_coord',
+          agent: 'claude'
+        })
+      ).rejects.toMatchObject({
+        code: 'policy_parallel_limit',
+        data: { blockingDispatchIds: [expect.stringMatching(/^ctx_/)] }
+      })
+      expect(db.getTask(queuedTask.id)?.status).toBe('ready')
     })
 
     it('applies and reports opaque per-invocation model preferences', async () => {
@@ -349,6 +439,48 @@ describe('orchestration RPC methods', () => {
       )
       expect(runtime.createTerminal).not.toHaveBeenCalled()
       expect(createWorktree).not.toHaveBeenCalled()
+    })
+
+    it('verifies a reused terminal agent against the immutable policy allowlist', async () => {
+      setup()
+      snapshotActivePlaybook()
+      mockCurrentWorkerStart()
+      vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(true)
+      vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue('claude')
+      const task = db.createTask({ spec: 'reuse the Claude reviewer' })
+
+      await expect(
+        call('orchestration.workerStart', {
+          task: task.id,
+          from: 'term_coord',
+          terminal: 'term_worker'
+        })
+      ).resolves.toMatchObject({ state: 'ready' })
+      expect(runtime.sendTerminalAgentPrompt).toHaveBeenCalledWith(
+        'term_worker',
+        expect.stringMatching(/활성 오케스트레이션 플레이북[\s\S]*접근 모드: 읽기 전용/)
+      )
+    })
+
+    it('rejects an unverifiable reused terminal with an actionable fresh-worker recovery', async () => {
+      setup()
+      snapshotActivePlaybook()
+      mockCurrentWorkerStart()
+      vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(true)
+      vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue(null)
+      const task = db.createTask({ spec: 'reuse an unknown reviewer' })
+
+      await expect(
+        call('orchestration.workerStart', {
+          task: task.id,
+          from: 'term_coord',
+          terminal: 'term_worker'
+        })
+      ).rejects.toMatchObject({
+        code: 'policy_worker_identity_required',
+        message: expect.stringContaining('--terminal을 제거')
+      })
+      expect(db.getDispatchContext(task.id)).toBeUndefined()
     })
 
     it('returns a failed receipt and preserves a created terminal as residual', async () => {

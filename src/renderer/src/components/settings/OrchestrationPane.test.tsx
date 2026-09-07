@@ -50,6 +50,10 @@ vi.mock('./OrchestrationSkillPromptDialog', () => ({
   }
 }))
 
+vi.mock('./OrchestrationPlaybookManager', () => ({
+  OrchestrationPlaybookManager: () => <section>Playbook manager</section>
+}))
+
 vi.mock('@/hooks/useInstalledAgentSkills', () => ({
   GLOBAL_AGENT_SKILL_SOURCE_KINDS: ['home'],
   useInstalledAgentSkill: () => ({

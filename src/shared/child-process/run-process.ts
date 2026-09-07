@@ -22,6 +22,8 @@ import { buildWindowsCmdShimCommandLine, isCmdInterpretedProgram } from './windo
  */
 
 export type ProcessSpec = {
+  /** 호출자가 자식 전체를 종료해야 할 때 별도 프로세스 그룹을 만든다. */
+  detached?: boolean
   /**
    * Program to run. On Windows this should already be an absolute path —
    * spawning by bare name depends on the child's PATH, which under Group Policy
@@ -79,6 +81,7 @@ export type ResolvedSpawn = {
 export function resolveSpawn(spec: ProcessSpec, platform: NodeJS.Platform): ResolvedSpawn {
   const args = spec.args ?? []
   const base: NodeSpawnOptions = {
+    ...(spec.detached !== undefined ? { detached: spec.detached } : {}),
     cwd: spec.cwd,
     env: spec.env,
     stdio: ['pipe', 'pipe', 'pipe'],

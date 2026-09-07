@@ -5,6 +5,8 @@ import {
   getMcpConfigParentDirs,
   inspectMcpConfigContent,
   maskMcpEnv,
+  maskMcpSecretText,
+  maskMcpUrl,
   MCP_CONFIG_CANDIDATES,
   MCP_STARTER_CONFIG,
   selectExistingMcpConfigCandidates
@@ -142,6 +144,57 @@ describe('mcp-config', () => {
       PASSWORD: '••••••••',
       MAYBE: '••••••••'
     })
+  })
+
+  it('masks credentials embedded in a server URL without losing the server identity', () => {
+    const result = inspectMcpConfigContent(
+      workspaceCandidate,
+      JSON.stringify({
+        mcpServers: {
+          userinfo: { type: 'http', url: 'https://deploy:hunter2@mcp.example.com/sse' },
+          query: { type: 'http', url: 'https://mcp.example.com/sse?api_key=abc123&region=eu' },
+          fragment: { type: 'http', url: 'https://mcp.example.com/sse#access_token=abc123' },
+          plain: { type: 'http', url: 'https://mcp.example.com/sse' }
+        }
+      })
+    )
+
+    expect(result.servers.map((server) => server.url)).toEqual([
+      'https://••••••••@mcp.example.com/sse',
+      'https://mcp.example.com/sse?api_key=••••••••&region=eu',
+      'https://mcp.example.com/sse#access_token=••••••••',
+      'https://mcp.example.com/sse'
+    ])
+  })
+
+  it('masks secrets inlined in a stdio command string', () => {
+    const result = inspectMcpConfigContent(
+      workspaceCandidate,
+      JSON.stringify({
+        mcpServers: {
+          inline: { command: 'npx server --api-key=sk-live-abcdefghijkl --port 3000' },
+          bare: { command: 'npx' }
+        }
+      })
+    )
+
+    expect(result.servers.map((server) => server.command)).toEqual([
+      'npx server --api-key=•••••••• --port 3000',
+      'npx'
+    ])
+  })
+
+  it('masks bare token shapes anywhere in a url or command', () => {
+    expect(maskMcpUrl('https://mcp.example.com/sk-live-abcdefghijkl/sse')).toBe(
+      'https://mcp.example.com/••••••••/sse'
+    )
+    expect(maskMcpSecretText('run --header "Authorization: Bearer ghp_abcdefghijklmnop"')).toBe(
+      'run --header "Authorization: Bearer ••••••••"'
+    )
+  })
+
+  it('leaves a url it cannot parse as a credentialed url untouched apart from token shapes', () => {
+    expect(maskMcpUrl('not a url at all')).toBe('not a url at all')
   })
 
   it('keeps starter config valid and empty', () => {

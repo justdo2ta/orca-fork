@@ -54,6 +54,27 @@ describe('OrchestrationDb worker Dispatch state', () => {
     ])
   })
 
+  it('enforces the playbook parallel limit inside the Dispatch transaction', () => {
+    const d = createDb()
+    const firstTask = d.createTask({ spec: 'first worker' })
+    const secondTask = d.createTask({ spec: 'second worker' })
+    const first = d.createStartingWorkerDispatch({
+      taskId: firstTask.id,
+      startOptions: {},
+      policyMaxParallel: 1
+    })
+
+    expect(() =>
+      d.createStartingWorkerDispatch({
+        taskId: secondTask.id,
+        startOptions: {},
+        policyMaxParallel: 1
+      })
+    ).toThrow(expect.objectContaining({ code: 'policy_parallel_limit' }))
+    expect(d.listActiveRunDispatchIds(first.dispatch.run_id)).toEqual([first.dispatch.id])
+    expect(d.getTask(secondTask.id)?.status).toBe('ready')
+  })
+
   it('retains an active supervised worker terminal', () => {
     const d = createDb()
     const task = d.createTask({ spec: 'retain active worker' })

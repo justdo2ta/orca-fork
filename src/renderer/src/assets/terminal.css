@@ -30,6 +30,13 @@
   width: 100%;
 }
 
+/* Why: xterm writes the translucent theme color onto two nested inline surfaces;
+   author !important must beat those inline styles so alpha is applied only by the renderer. */
+.xterm.allow-transparency,
+.xterm.allow-transparency .xterm-scrollable-element {
+  background-color: transparent !important;
+}
+
 .pane-manager-root .xterm-viewport {
   /* Why: xterm/VS Code keep the scrollbar gutter stable. `auto` lets Linux
      DOM scrollbars appear/disappear, which can feed resize/reflow jitter. */

@@ -200,7 +200,8 @@ export async function subscribeRuntimeEnvironment(
         | { type: 'close' }
     ) => void
     onClose: () => void
-  }
+  },
+  envelope?: RuntimeOrchestrationEnvelope
 ): Promise<RemoteRuntimeSubscription> {
   const environment = resolveEnvironment(userDataPath, selector)
   const pairing = getPreferredPairingOffer(environment)
@@ -250,13 +251,23 @@ export async function subscribeRuntimeEnvironment(
         callbacksWithMarkUsed
       )
     }
-    return await subscribeRemoteRuntimeRequest(
-      pairing,
-      method,
-      params,
-      effectiveTimeoutMs,
-      callbacksWithMarkUsed
-    )
+    return envelope
+      ? await subscribeRemoteRuntimeRequest(
+          pairing,
+          method,
+          params,
+          effectiveTimeoutMs,
+          callbacksWithMarkUsed,
+          undefined,
+          envelope
+        )
+      : await subscribeRemoteRuntimeRequest(
+          pairing,
+          method,
+          params,
+          effectiveTimeoutMs,
+          callbacksWithMarkUsed
+        )
   } catch (error) {
     if (error instanceof Error) {
       error.message = withRemoteRuntimeTailscaleHint(error.message, pairing.endpoint)

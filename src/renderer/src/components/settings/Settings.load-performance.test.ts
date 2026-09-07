@@ -62,4 +62,18 @@ describe('Settings load-performance helpers', () => {
 
     expect(needed.has('repo-a')).toBe(true)
   })
+
+  it('keeps dirty sections mounted even when a search no longer matches them', () => {
+    const needed = deriveNeededSectionIds({
+      navSectionIds: ['general', 'git', 'agent-resources'],
+      mountedSectionIds: new Set(['general', 'git', 'agent-resources']),
+      activeSectionId: 'general',
+      pendingSectionId: null,
+      query: 'terminal',
+      visibleSectionIds: new Set(),
+      pinnedSectionIds: new Set(['git', 'agent-resources'])
+    })
+
+    expect(Array.from(needed).sort()).toEqual(['agent-resources', 'git'])
+  })
 })

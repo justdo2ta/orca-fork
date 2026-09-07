@@ -1,5 +1,6 @@
 import type { Project, ProjectHostSetup } from '../../../../shared/project-types'
 import type { Repo } from '../../../../shared/repo-types'
+import type { ProjectHostSetupProjection } from '../../../../shared/project-host-setup-projection'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -45,7 +46,12 @@ export function getSettingsProjectRepresentativeRepoId(
  * persisted projects/setups) so the nav and pane lists agree exactly.
  */
 export function buildSettingsProjectList(repos: readonly Repo[]): SettingsProject[] {
-  const projection = projectHostSetupProjectionFromRepos(repos)
+  return buildSettingsProjectListFromProjection(projectHostSetupProjectionFromRepos(repos))
+}
+
+export function buildSettingsProjectListFromProjection(
+  projection: ProjectHostSetupProjection
+): SettingsProject[] {
   const setupsByProjectId = new Map<string, ProjectHostSetup[]>()
   for (const setup of projection.setups) {
     const projectSetups = setupsByProjectId.get(setup.projectId)

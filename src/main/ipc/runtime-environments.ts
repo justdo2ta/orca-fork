@@ -2,6 +2,7 @@ import { app, ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { resolveEnvironment } from '../../shared/runtime-environment-store'
 import type { RemoteRuntimeSubscription } from '../../shared/remote-runtime-client'
+import type { RuntimeOrchestrationEnvelope } from '../../shared/runtime-rpc-envelope'
 import type { Store } from '../persistence'
 import {
   isRuntimeEnvironmentManuallyDisconnected,
@@ -20,6 +21,7 @@ import {
   subscribeRuntimeEnvironment
 } from './runtime-environment-transport-routing'
 import { RUNTIME_ENVIRONMENT_HANDLER_CHANNELS } from './runtime-environment-handler-channels'
+import { definedRuntimeOrchestrationEnvelope } from './runtime-orchestration-envelope'
 
 type RetainedRemoteRuntimeSubscription = RemoteRuntimeSubscription & {
   environmentId: string
@@ -90,7 +92,7 @@ export function registerRuntimeEnvironmentHandlers(store: Store): void {
         timeoutMs?: number
         subscriptionId?: string
         expectedEnvironmentPairingRevision?: number
-      }
+      } & RuntimeOrchestrationEnvelope
     ): Promise<{ subscriptionId: string; requestId: string }> => {
       const subscriptionId =
         typeof args.subscriptionId === 'string' && args.subscriptionId.length > 0
@@ -180,7 +182,8 @@ export function registerRuntimeEnvironmentHandlers(store: Store): void {
               retained?.removeDestroyedListener()
               remoteRuntimeSubscriptions.delete(subscriptionId)
             }
-          }
+          },
+          definedRuntimeOrchestrationEnvelope(args)
         )
       } catch (error) {
         removeDestroyedListener()

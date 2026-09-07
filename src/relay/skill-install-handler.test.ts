@@ -24,7 +24,8 @@ import {
   skillInstallJournalPath,
   type SkillInstallJournalV1
 } from '../main/skills/skill-install-recovery'
-import { SKILL_RELAY_CAPABILITIES, SkillInstallHandler } from './skill-install-handler'
+import { SkillInstallHandler } from './skill-install-handler'
+import { RELAY_CAPABILITIES } from './relay-capabilities'
 
 const roots: string[] = []
 
@@ -113,15 +114,16 @@ describe('SkillInstallHandler', () => {
     ).toContain('# Relay')
   })
 
-  it('advertises separately gateable install, upload, and management capabilities', () => {
-    expect(SKILL_RELAY_CAPABILITIES).toEqual([
+  it('advertises independently gateable skill and orchestration capabilities', () => {
+    expect(RELAY_CAPABILITIES).toEqual([
       'skills.install.v1',
       'skills.install-providers.v1',
       'skills.install.bundle.v1',
       'skills.preview.bundle.v1',
       'skills.install-progress.v1',
       'skills.upload.v1',
-      'skills.manage.v1'
+      'skills.manage.v1',
+      'orchestration.resource-preflight.v1'
     ])
   })
 

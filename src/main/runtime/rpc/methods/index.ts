@@ -1,4 +1,5 @@
 import type { RpcAnyMethod } from '../core'
+import { CONVERSATION_METHODS } from './conversation'
 import { STATUS_METHODS } from './status'
 import { AI_VAULT_METHODS } from './ai-vault'
 import { AUTOMATION_METHODS } from './automations'
@@ -45,6 +46,7 @@ import { ARTIFACT_METHODS } from './artifacts'
 // grep-point for "what methods does the RPC server expose?" — useful when
 // auditing the security boundary or wiring new CLI commands.
 export const ALL_RPC_METHODS: readonly RpcAnyMethod[] = [
+  ...CONVERSATION_METHODS,
   ...STATUS_METHODS,
   ...AI_VAULT_METHODS,
   ...ARTIFACT_METHODS,

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ProjectHostSetup } from '../../../../shared/project-types'
+import type { Project, ProjectHostSetup } from '../../../../shared/project-types'
 import type { Repo } from '../../../../shared/repo-types'
 import {
   buildRepoIdToHostSelection,
   buildRepoIdToRepresentative,
   buildSettingsProjectList,
+  buildSettingsProjectListFromProjection,
   getSettingsProjectHostRepo,
   getSettingsProjectRepresentativeRepoId,
   getSettingsTargetHostSelection,
@@ -92,6 +93,38 @@ describe('buildSettingsProjectList', () => {
     expect(buildSettingsProjectList(withRuntime)[0].representativeRepoId).toBe(
       buildSettingsProjectList(localOnly)[0].representativeRepoId
     )
+  })
+
+  it('keeps persisted setup state and runtime ownership even without a repo row', () => {
+    const project: Project = {
+      id: 'planned-project',
+      displayName: 'Planned project',
+      badgeColor: '#123456',
+      sourceRepoIds: [],
+      createdAt: 1,
+      updatedAt: 1
+    }
+    const plannedSetup = makeSetup({
+      id: 'planned-setup',
+      projectId: project.id,
+      hostId: 'runtime:hub',
+      repoId: '',
+      runtimeOwnerEnvironmentId: 'hub',
+      setupState: 'not-set-up'
+    })
+
+    const projects = buildSettingsProjectListFromProjection({
+      projects: [project],
+      setups: [plannedSetup]
+    })
+
+    expect(projects).toEqual([
+      expect.objectContaining({
+        projectId: project.id,
+        representativeRepoId: '',
+        setups: [plannedSetup]
+      })
+    ])
   })
 })
 

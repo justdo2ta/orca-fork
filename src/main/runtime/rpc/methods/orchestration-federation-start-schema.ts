@@ -1,11 +1,14 @@
 import { z } from 'zod'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../schemas'
 import { OptionalWorkerLaunchPreference } from './orchestration-worker-start-schema'
+import { OrchestrationRunPolicySnapshotSchema } from '../../../../shared/orchestration-playbook-types'
 
 export const FederationAttachStartParams = z.object({
   dispatchId: requiredString('Missing Dispatch ID'),
   taskId: requiredString('Missing Task ID'),
   taskSpec: requiredString('Missing Task spec'),
+  stageId: OptionalString,
+  policySnapshot: OrchestrationRunPolicySnapshotSchema.optional(),
   protocolVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   worktree: requiredString('Missing remote worktree selector'),
   name: OptionalString,

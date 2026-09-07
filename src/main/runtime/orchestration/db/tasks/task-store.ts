@@ -1,5 +1,6 @@
 import type Database from '../../../../sqlite/sync-database'
 import type { TaskStatus, TaskRow } from '../../types'
+import { OrchestrationError } from '../../orchestration-error'
 import { buildOrchestrationTaskDisplayMetadata } from '../../../../../shared/orchestration-task-display'
 import { LEGACY_RUN_ID } from '../contract-constants'
 import { generateId } from '../generated-id'
@@ -14,6 +15,7 @@ export function createTask(
     spec: string
     taskTitle?: string
     displayName?: string
+    stageId?: string
     deps?: string[]
     parentId?: string
     createdByTerminalHandle?: string
@@ -25,6 +27,27 @@ export function createTask(
 ): TaskRow {
   const runId = task.runId ?? LEGACY_RUN_ID
   this.requireRun(runId)
+  const policySnapshot = this.getRunOrchestrationPolicySnapshot(runId)
+  const stageId = task.stageId?.trim() || undefined
+  if (policySnapshot?.policy.schemaVersion === 2) {
+    if (!stageId) {
+      throw new OrchestrationError(
+        'policy_stage_required',
+        `Run ${runId} uses a v2 playbook; Task creation requires a stage ID.`
+      )
+    }
+    if (!policySnapshot.policy.workflow.stages.some((stage) => stage.id === stageId)) {
+      throw new OrchestrationError(
+        'policy_stage_not_found',
+        `Stage ${stageId} is not present in the Run policy snapshot.`
+      )
+    }
+  } else if (stageId) {
+    throw new OrchestrationError(
+      'policy_stage_not_found',
+      `Run ${runId} does not have a v2 policy snapshot with stage ${stageId}.`
+    )
+  }
   if (task.parentId) {
     const parent = this.getTask(task.parentId)
     if (!parent || parent.run_id !== runId) {
@@ -49,9 +72,9 @@ export function createTask(
       `INSERT INTO tasks (
          id, run_id, parent_id, created_by_terminal_handle, created_by_pane_key,
          created_by_process_incarnation, created_by_run_generation,
-         task_title, display_name, spec, status, deps
+         task_title, display_name, stage_id, spec, status, deps
        ) VALUES (
-         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
          CASE WHEN EXISTS (
            SELECT 1
            FROM json_each(?) requested
@@ -73,6 +96,7 @@ export function createTask(
       task.createdByRunGeneration ?? null,
       display.taskTitle || null,
       display.displayName || null,
+      stageId ?? null,
       task.spec,
       depsJson,
       runId,

@@ -1,4 +1,5 @@
 import type { FeatureInteractionId } from '../../../shared/feature-interactions'
+import { isOrchestrationRpcMethod } from '../../../shared/orchestration-rpc-contract'
 import { isBrowserPaneUiRuntimeRpcParams } from '../../../shared/runtime-rpc-feature-interaction-source'
 import type { OrcaRuntimeService } from '../orca-runtime'
 
@@ -35,7 +36,7 @@ export function getRuntimeFeatureInteractionId(
   ) {
     return 'computer-use'
   }
-  return method.startsWith('orchestration.') ? 'agent-orchestration' : null
+  return isOrchestrationRpcMethod(method) ? 'agent-orchestration' : null
 }
 
 export function recordRuntimeFeatureInteraction(

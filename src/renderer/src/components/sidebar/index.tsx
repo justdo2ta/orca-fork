@@ -4,6 +4,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './SidebarHeader'
 import SidebarNav from './SidebarNav'
+import { ConversationSidebarPanels } from './ConversationSidebarPanels'
+import { useOptionalConversationContext } from '@/components/conversation/ConversationProvider'
 import SetupScriptPromptCard from './SetupScriptPromptCard'
 import WorktreeList from './WorktreeList'
 import SidebarToolbar from './SidebarToolbar'
@@ -42,6 +44,8 @@ function Sidebar({
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
+  const conversation = useOptionalConversationContext()
+  const conversationsVisible = conversation?.sidebarMode === 'conversations'
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   const setSidebarWidth = useAppStore((s) => s.setSidebarWidth)
@@ -87,10 +91,10 @@ function Sidebar({
   }, [repoCount, startupWorktreeRefreshCompleted, fetchAllWorktrees])
 
   useEffect(() => {
-    if (!sidebarOpen && workspaceBoardRenderedOpen) {
+    if ((!sidebarOpen || conversationsVisible) && workspaceBoardRenderedOpen) {
       closeWorkspaceBoard()
     }
-  }, [closeWorkspaceBoard, sidebarOpen, workspaceBoardRenderedOpen])
+  }, [closeWorkspaceBoard, conversationsVisible, sidebarOpen, workspaceBoardRenderedOpen])
 
   const { containerRef, onResizeStart, isResizing } = useSidebarResize<HTMLDivElement>({
     isOpen: sidebarOpen,
@@ -106,40 +110,39 @@ function Sidebar({
     <TooltipProvider delayDuration={400}>
       <div
         ref={containerRef}
-        data-native-file-drop-target={sidebarOpen ? nativeDropTarget : undefined}
-        className="relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden scrollbar-sleek-parent"
+        data-native-file-drop-target={
+          sidebarOpen && !conversationsVisible ? nativeDropTarget : undefined
+        }
+        className="app-wallpaper-worktree-sidebar-surface relative min-h-0 flex-shrink-0 flex flex-col overflow-hidden scrollbar-sleek-parent"
         style={leftSidebarStyle}
-        {...dropHandlers}
+        {...(!conversationsVisible ? dropHandlers : {})}
       >
-        {sidebarOpen && (
-          <>
-            {/* Fixed controls */}
-            <SidebarNav />
-            <SidebarHeader onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen} />
+        {sidebarOpen && <SidebarNav />}
+        <ConversationSidebarPanels visible={sidebarOpen}>
+          <SidebarHeader onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen} />
 
-            <WorktreeList
-              scrollOffsetRef={worktreeScrollOffsetRef}
-              scrollAnchorRef={worktreeScrollAnchorRef}
+          <WorktreeList
+            scrollOffsetRef={worktreeScrollOffsetRef}
+            scrollAnchorRef={worktreeScrollAnchorRef}
+            workspaceBoardOpen={workspaceBoardOpen}
+            onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+            onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+            onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+          />
+
+          <div className="relative shrink-0">
+            <SetupScriptPromptCard />
+
+            {/* Fixed bottom toolbar */}
+            <SidebarToolbar
               workspaceBoardOpen={workspaceBoardOpen}
-              onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-              onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-              onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+              workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
+              onWorkspaceBoardToggle={toggleWorkspaceBoard}
             />
+          </div>
+        </ConversationSidebarPanels>
 
-            <div className="relative shrink-0">
-              <SetupScriptPromptCard />
-
-              {/* Fixed bottom toolbar */}
-              <SidebarToolbar
-                workspaceBoardOpen={workspaceBoardOpen}
-                workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
-                onWorkspaceBoardToggle={toggleWorkspaceBoard}
-              />
-            </div>
-          </>
-        )}
-
-        {sidebarOpen && affordance.visible ? (
+        {sidebarOpen && !conversationsVisible && affordance.visible ? (
           <div
             className={cn(
               'pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-1.5 rounded-md border bg-worktree-sidebar-accent/95 px-4 text-center text-worktree-sidebar-accent-foreground shadow-xs',
@@ -184,7 +187,7 @@ function Sidebar({
         {activeModal === 'confirm-orca-yaml-hooks' ? <OrcaYamlTrustDialog /> : null}
         {activeModal === 'forget-ssh-workspace' ? <ForgetSshWorkspaceDialog /> : null}
       </React.Suspense>
-      {sidebarOpen ? (
+      {sidebarOpen && !conversationsVisible ? (
         <WorkspaceKanbanDrawer
           leftSidebarStyle={leftSidebarStyle}
           open={workspaceBoardRenderedOpen}
@@ -198,7 +201,7 @@ function Sidebar({
       {settings?.experimentalAgentDashboardPopout === true ? (
         <React.Suspense fallback={null}>
           <AgentDashboardSidebarHost
-            sidebarOpen={sidebarOpen}
+            sidebarOpen={sidebarOpen && !conversationsVisible}
             workspaceBoardOpen={workspaceBoardOpen}
             closeWorkspaceBoard={closeWorkspaceBoard}
             leftSidebarStyle={leftSidebarStyle}

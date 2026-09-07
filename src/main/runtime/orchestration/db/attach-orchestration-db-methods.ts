@@ -29,6 +29,12 @@ import { attachForeignDirectMailboxRouting } from './messages/foreign-direct-mai
 import { attachMessageInbox } from './messages/message-inbox'
 import { attachMessageInsert } from './messages/message-insert'
 import { attachMutationReceiptStore } from './mutation-receipts/mutation-receipt-store'
+import { attachOrchestrationPlaybookAssignmentStore } from './playbooks/playbook-assignment-store'
+import { attachOrchestrationPlaybookStore } from './playbooks/playbook-store'
+import { attachOrchestrationPlaybookV2AssignmentStore } from './playbooks/playbook-v2-assignment-store'
+import { attachOrchestrationPlaybookV2Promotion } from './playbooks/playbook-v2-promotion'
+import { attachOrchestrationPlaybookV2Store } from './playbooks/playbook-v2-store'
+import { attachOrchestrationRunPolicySnapshotStore } from './playbooks/run-policy-snapshot-store'
 import { attachQuestionThreads } from './questions/question-threads'
 import { attachOrchestrationReset } from './reset/orchestration-reset'
 import { attachRunBinding } from './runs/run-binding'
@@ -36,6 +42,7 @@ import { attachRunCoordinatorMailRouting } from './runs/run-coordinator-mail-rou
 import { attachRunCreate } from './runs/run-create'
 import { attachRunDelivery } from './runs/run-delivery'
 import { attachRunLookup } from './runs/run-lookup'
+import { attachRunResourceSnapshotStore } from './runs/run-resource-snapshot-store'
 import { attachLegacyCoordinatorMailTakeover } from './runs/legacy-coordinator-mail-takeover'
 import { attachAdoptLegacyRun } from './schema/adopt-legacy-run'
 import { attachBackfillLegacyQuestionThreads } from './schema/backfill-legacy-question-threads'
@@ -67,6 +74,12 @@ export function attachOrchestrationDbMethods(ctor: { prototype: object }): void 
   attachBackfillLegacyQuestionThreads(ctor)
   attachAdoptLegacyRun(ctor)
   attachMutationReceiptStore(ctor)
+  attachOrchestrationPlaybookStore(ctor)
+  attachOrchestrationPlaybookAssignmentStore(ctor)
+  attachOrchestrationPlaybookV2Store(ctor)
+  attachOrchestrationPlaybookV2Promotion(ctor)
+  attachOrchestrationPlaybookV2AssignmentStore(ctor)
+  attachOrchestrationRunPolicySnapshotStore(ctor)
   attachLegacyCompatibilityPrincipals(ctor)
   attachLegacyCompatibilityCandidates(ctor)
   attachLegacyWorkerCompletion(ctor)
@@ -80,6 +93,7 @@ export function attachOrchestrationDbMethods(ctor: { prototype: object }): void 
   attachRunCreate(ctor)
   attachRunBinding(ctor)
   attachRunLookup(ctor)
+  attachRunResourceSnapshotStore(ctor)
   attachRunCoordinatorMailRouting(ctor)
   attachLegacyCoordinatorMailTakeover(ctor)
   attachRunDelivery(ctor)

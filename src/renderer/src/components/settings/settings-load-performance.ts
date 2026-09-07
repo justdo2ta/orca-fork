@@ -7,6 +7,7 @@ export function deriveNeededSectionIds(args: {
   pendingSectionId: string | null
   query: string
   visibleSectionIds: Set<string>
+  pinnedSectionIds?: ReadonlySet<string>
 }): Set<string> {
   const hasSearchQuery = args.query.trim() !== ''
   const next = hasSearchQuery ? new Set<string>() : new Set(args.mountedSectionIds)
@@ -25,6 +26,9 @@ export function deriveNeededSectionIds(args: {
   }
   if (args.pendingSectionId) {
     next.add(args.pendingSectionId)
+  }
+  for (const sectionId of args.pinnedSectionIds ?? []) {
+    next.add(sectionId)
   }
   return next
 }

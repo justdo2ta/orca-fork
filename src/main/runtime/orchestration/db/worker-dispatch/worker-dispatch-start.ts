@@ -1,5 +1,11 @@
 import type { DispatchContextRow, WorkerDispatchRow } from '../../types'
 import { OrchestrationError } from '../../orchestration-error'
+import {
+  assertRunPolicyParallelLimit,
+  assertRunPolicyStageDispatch
+} from '../../run-policy-guidance'
+import type { TuiAgent } from '../../../../../shared/tui-agent'
+import type { OrchestrationRunPolicySnapshot } from '../../../../../shared/orchestration-playbook-types'
 import { ensureMutationReceiptCapacity } from '../../mutation-receipt-capacity'
 import { CURRENT_CONTRACT_VERSION } from '../contract-constants'
 import { generateId } from '../generated-id'
@@ -12,7 +18,11 @@ export function createStartingWorkerDispatch(
     startOptions: unknown
     launchTokenHash?: string
     retryOf?: string
+    handoffReason?: 'retry' | 'codex-handoff' | 'manual'
     runtimeEpoch?: string
+    policyMaxParallel?: number
+    policySnapshot?: OrchestrationRunPolicySnapshot
+    policyAgent?: TuiAgent
     federation?: {
       environmentId: string
       environmentName: string
@@ -80,8 +90,30 @@ export function createStartingWorkerDispatch(
         `Task ${task.id} is ${task.status}; only a ready Task can start.`
       )
     }
+    if (!params.retryOf && params.handoffReason) {
+      throw new OrchestrationError(
+        'invalid_argument',
+        'A handoff reason requires retryOf Dispatch lineage.'
+      )
+    }
+
+    assertRunPolicyParallelLimit({
+      maxParallel: params.policySnapshot?.policy.workflow.maxParallel ?? params.policyMaxParallel,
+      activeDispatchIds: this.listActiveRunDispatchIds(task.run_id)
+    })
+    assertRunPolicyStageDispatch({
+      snapshot: params.policySnapshot,
+      stageId: task.stage_id,
+      agent: params.policyAgent,
+      activeStageIds: this.listActiveRunDispatchStageIds(task.run_id)
+    })
 
     const id = generateId('ctx')
+    const attempt = this.db
+      .prepare(
+        'SELECT COALESCE(MAX(attempt_index), 0) + 1 AS attempt_index FROM dispatch_contexts WHERE task_id = ?'
+      )
+      .get(task.id) as { attempt_index: number }
     if (params.mutationReceipt) {
       this.db
         .prepare(
@@ -98,10 +130,20 @@ export function createStartingWorkerDispatch(
     this.db
       .prepare(
         `INSERT INTO dispatch_contexts (
-           id, run_id, task_id, contract_version, launch_token_hash, status, dispatched_at
-         ) VALUES (?, ?, ?, ?, ?, 'pending', datetime('now'))`
+           id, run_id, task_id, contract_version, launch_token_hash,
+           retry_of_dispatch_id, attempt_index, handoff_reason, status, dispatched_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))`
       )
-      .run(id, task.run_id, task.id, CURRENT_CONTRACT_VERSION, params.launchTokenHash ?? null)
+      .run(
+        id,
+        task.run_id,
+        task.id,
+        CURRENT_CONTRACT_VERSION,
+        params.launchTokenHash ?? null,
+        params.retryOf ?? null,
+        attempt.attempt_index,
+        params.retryOf ? (params.handoffReason ?? 'retry') : null
+      )
     this.db
       .prepare(
         `INSERT INTO worker_dispatches (

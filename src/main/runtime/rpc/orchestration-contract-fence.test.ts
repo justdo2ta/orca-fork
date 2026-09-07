@@ -87,6 +87,32 @@ describe('orchestration contract fence', () => {
     expect(effect).toHaveBeenCalledOnce()
   })
 
+  it('fences and durably replays saved playbook mutations', async () => {
+    const method = 'agentOrchestration.playbookSave'
+    const { dispatcher, effect } = createHarness(method)
+    const missingContract = await dispatcher.dispatch(
+      request({ method, orchestrationContractVersion: undefined })
+    )
+    const first = await dispatcher.dispatch(
+      request({ method, orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION })
+    )
+    const replay = await dispatcher.dispatch(
+      request({
+        id: 'rpc_2',
+        method,
+        orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION
+      })
+    )
+
+    expect(missingContract).toMatchObject({
+      ok: false,
+      error: { code: 'orchestration_migration_required' }
+    })
+    expect(first).toMatchObject({ ok: true, result: { mutation: { replayed: false } } })
+    expect(replay).toMatchObject({ ok: true, result: { mutation: { replayed: true } } })
+    expect(effect).toHaveBeenCalledOnce()
+  })
+
   it('keeps read-only orchestration inspection available without a contract', async () => {
     const { dispatcher, effect } = createHarness('orchestration.taskList')
     const response = await dispatcher.dispatch(

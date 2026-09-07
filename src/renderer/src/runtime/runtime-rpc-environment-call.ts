@@ -1,13 +1,39 @@
 import { callAbortableRuntimeEnvironment } from './abortable-runtime-environment-call'
+import type { RuntimeOrchestrationEnvelope } from '../../../shared/runtime-rpc-envelope'
 
-export async function callRuntimeEnvironmentWithRevision(args: {
-  environmentId: string
-  method: string
-  params: unknown
-  timeoutMs?: number
-  signal?: AbortSignal
-  expectedEnvironmentPairingRevision?: number
-}): Promise<unknown> {
+function definedOrchestrationEnvelope(
+  value: RuntimeOrchestrationEnvelope
+): RuntimeOrchestrationEnvelope {
+  return {
+    ...(value.orchestrationCapability === undefined
+      ? {}
+      : { orchestrationCapability: value.orchestrationCapability }),
+    ...(value.orchestrationContractVersion === undefined
+      ? {}
+      : { orchestrationContractVersion: value.orchestrationContractVersion }),
+    ...(value.orchestrationRequestId === undefined
+      ? {}
+      : { orchestrationRequestId: value.orchestrationRequestId }),
+    ...(value.compatibilityInvocationId === undefined
+      ? {}
+      : { compatibilityInvocationId: value.compatibilityInvocationId }),
+    ...(value.orchestrationCompatibilityEvidence === undefined
+      ? {}
+      : { orchestrationCompatibilityEvidence: value.orchestrationCompatibilityEvidence })
+  }
+}
+
+export async function callRuntimeEnvironmentWithRevision(
+  args: {
+    environmentId: string
+    method: string
+    params: unknown
+    timeoutMs?: number
+    signal?: AbortSignal
+    expectedEnvironmentPairingRevision?: number
+  } & RuntimeOrchestrationEnvelope
+): Promise<unknown> {
+  const orchestrationEnvelope = definedOrchestrationEnvelope(args)
   if (args.signal) {
     return callAbortableRuntimeEnvironment(
       args.environmentId,
@@ -15,7 +41,8 @@ export async function callRuntimeEnvironmentWithRevision(args: {
       args.params,
       args.timeoutMs,
       args.signal,
-      args.expectedEnvironmentPairingRevision
+      args.expectedEnvironmentPairingRevision,
+      orchestrationEnvelope
     )
   }
   return window.api.runtimeEnvironments.call({
@@ -23,6 +50,7 @@ export async function callRuntimeEnvironmentWithRevision(args: {
     method: args.method,
     params: args.params,
     timeoutMs: args.timeoutMs,
-    expectedEnvironmentPairingRevision: args.expectedEnvironmentPairingRevision
+    expectedEnvironmentPairingRevision: args.expectedEnvironmentPairingRevision,
+    ...orchestrationEnvelope
   })
 }

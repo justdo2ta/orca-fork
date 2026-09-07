@@ -57,6 +57,7 @@ import { ExperimentalPane } from './ExperimentalPane'
 import { PluginsSettingsSection } from './PluginsSettingsSection'
 import { AgentsPane } from './AgentsPane'
 import { OrchestrationPane } from './OrchestrationPane'
+import { AgentResourcesPane } from './AgentResourcesPane'
 import { ArtifactsSettingsPane } from './ArtifactsSettingsPane'
 import { ShareSkillsSettingsPane } from './ShareSkillsSettingsPane'
 import { AutomationsSettingsPane } from './AutomationsSettingsPane'
@@ -388,6 +389,8 @@ function Settings(): React.JSX.Element {
   const [hasUnsavedCommitPromptChanges, setHasUnsavedCommitPromptChanges] = useState(false)
   const [hasUnsavedBranchPromptChanges, setHasUnsavedBranchPromptChanges] = useState(false)
   const [sourceControlAiPromptDiscardSignal, setSourceControlAiPromptDiscardSignal] = useState(0)
+  const [hasUnsavedAgentResourceChanges, setHasUnsavedAgentResourceChanges] = useState(false)
+  const [agentResourceDiscardSignal, setAgentResourceDiscardSignal] = useState(0)
   const confirm = useConfirmationDialog()
   // Why: session-only (deliberately not persisted) unlock — Shift-click the Experimental entry reveals the hidden group.
   const [hiddenExperimentalUnlocked, setHiddenExperimentalUnlocked] = useState(false)
@@ -405,9 +408,15 @@ function Settings(): React.JSX.Element {
 
   const hasUnsavedSourceControlAiPromptChanges =
     hasUnsavedCommitPromptChanges || hasUnsavedBranchPromptChanges
+  const hasUnsavedSettingsChanges =
+    hasUnsavedSourceControlAiPromptChanges || hasUnsavedAgentResourceChanges
   // Why: the close guard registers once, so it reads latest dirty state from a ref instead of a lagging closure.
   const hasUnsavedSourceControlAiPromptChangesRef = useRef(hasUnsavedSourceControlAiPromptChanges)
   hasUnsavedSourceControlAiPromptChangesRef.current = hasUnsavedSourceControlAiPromptChanges
+  const hasUnsavedAgentResourceChangesRef = useRef(hasUnsavedAgentResourceChanges)
+  hasUnsavedAgentResourceChangesRef.current = hasUnsavedAgentResourceChanges
+  const hasUnsavedSettingsChangesRef = useRef(hasUnsavedSettingsChanges)
+  hasUnsavedSettingsChangesRef.current = hasUnsavedSettingsChanges
 
   const writeSourceControlAiSettings = useCallback(
     (patch: SourceControlAiSettingsPatch): Promise<void> => {
@@ -509,25 +518,64 @@ function Settings(): React.JSX.Element {
     })
   }, [confirm])
 
-  const confirmDiscardSourceControlAiPromptChanges = useCallback(async (): Promise<boolean> => {
-    if (!hasUnsavedSourceControlAiPromptChanges) {
+  const promptDiscardAgentResourceChanges = useCallback((): Promise<boolean> => {
+    return confirm({
+      title: translate(
+        'auto.components.settings.Settings.discardAgentResourceTitle',
+        'Discard unsaved Agent Resources changes?'
+      ),
+      description: translate(
+        'auto.components.settings.Settings.discardAgentResourceDescription',
+        'You have unsaved edits to a project AI resource file. Leaving will discard them.'
+      ),
+      confirmLabel: translate('auto.components.settings.Settings.65358016ea', 'Discard'),
+      confirmVariant: 'destructive'
+    })
+  }, [confirm])
+
+  const promptDiscardSettingsChanges = useCallback(async (): Promise<boolean> => {
+    if (
+      hasUnsavedSourceControlAiPromptChangesRef.current &&
+      !(await promptDiscardSourceControlAiPromptChanges())
+    ) {
+      return false
+    }
+    if (hasUnsavedAgentResourceChangesRef.current && !(await promptDiscardAgentResourceChanges())) {
+      return false
+    }
+    return true
+  }, [promptDiscardAgentResourceChanges, promptDiscardSourceControlAiPromptChanges])
+
+  const confirmDiscardSettingsChanges = useCallback(async (): Promise<boolean> => {
+    if (!hasUnsavedSettingsChanges) {
       return true
     }
-    const shouldDiscard = await promptDiscardSourceControlAiPromptChanges()
+    const shouldDiscard = await promptDiscardSettingsChanges()
     if (shouldDiscard) {
-      setSourceControlAiPromptDiscardSignal((signal) => signal + 1)
-      setHasUnsavedCommitPromptChanges(false)
-      setHasUnsavedBranchPromptChanges(false)
+      if (hasUnsavedSourceControlAiPromptChanges) {
+        setSourceControlAiPromptDiscardSignal((signal) => signal + 1)
+        setHasUnsavedCommitPromptChanges(false)
+        setHasUnsavedBranchPromptChanges(false)
+      }
+      if (hasUnsavedAgentResourceChanges) {
+        setAgentResourceDiscardSignal((signal) => signal + 1)
+        setHasUnsavedAgentResourceChanges(false)
+      }
     }
     return shouldDiscard
-  }, [promptDiscardSourceControlAiPromptChanges, hasUnsavedSourceControlAiPromptChanges])
+  }, [
+    hasUnsavedAgentResourceChanges,
+    hasUnsavedSettingsChanges,
+    hasUnsavedSourceControlAiPromptChanges,
+    promptDiscardSettingsChanges
+  ])
 
   const closeSettingsPageWithPromptGuard = useCallback(async (): Promise<void> => {
-    if (!(await confirmDiscardSourceControlAiPromptChanges())) {
+    if (!(await confirmDiscardSettingsChanges())) {
       return
     }
     closeSettingsPage()
-  }, [closeSettingsPage, confirmDiscardSourceControlAiPromptChanges])
+  }, [closeSettingsPage, confirmDiscardSettingsChanges])
 
   useEffect(() => {
     fetchSettings()
@@ -619,12 +667,12 @@ function Settings(): React.JSX.Element {
       if (isIntentionalAppRestartInProgress()) {
         return true
       }
-      if (!hasUnsavedSourceControlAiPromptChangesRef.current) {
+      if (!hasUnsavedSettingsChangesRef.current) {
         return true
       }
-      return promptDiscardSourceControlAiPromptChanges()
+      return promptDiscardSettingsChanges()
     })
-  }, [promptDiscardSourceControlAiPromptChanges])
+  }, [promptDiscardSettingsChanges])
 
   useEffect(() => {
     const handleFindShortcut = (event: KeyboardEvent): void => {
@@ -834,15 +882,28 @@ function Settings(): React.JSX.Element {
       navSections,
       getSettingsSectionSearchEntries
     ).map(({ item }) => item)
-    if (
-      !hasUnsavedSourceControlAiPromptChanges ||
-      rankedSections.some((section) => section.id === 'git')
-    ) {
+    const dirtySectionIds = [
+      ...(hasUnsavedSourceControlAiPromptChanges ? ['git'] : []),
+      ...(hasUnsavedAgentResourceChanges ? ['agent-resources'] : [])
+    ]
+    const rankedIds = new Set(rankedSections.map((section) => section.id))
+    const pinnedSections = dirtySectionIds
+      .filter((sectionId) => !rankedIds.has(sectionId))
+      .flatMap((sectionId) => {
+        const section = navSectionById.get(sectionId)
+        return section ? [section] : []
+      })
+    if (pinnedSections.length === 0) {
       return rankedSections
     }
-    const gitSection = navSectionById.get('git')
-    return gitSection ? [...rankedSections, gitSection] : rankedSections
-  }, [hasUnsavedSourceControlAiPromptChanges, navSectionById, navSections, settingsSearchQuery])
+    return [...rankedSections, ...pinnedSections]
+  }, [
+    hasUnsavedAgentResourceChanges,
+    hasUnsavedSourceControlAiPromptChanges,
+    navSectionById,
+    navSections,
+    settingsSearchQuery
+  ])
   const visibleSectionIds = useMemo(
     () => new Set(visibleNavSections.map((section) => section.id)),
     [visibleNavSections]
@@ -871,9 +932,21 @@ function Settings(): React.JSX.Element {
         activeSectionId,
         pendingSectionId: pendingNavSectionRef.current,
         query: settingsSearchQuery,
-        visibleSectionIds
+        visibleSectionIds,
+        pinnedSectionIds: new Set([
+          ...(hasUnsavedSourceControlAiPromptChanges ? ['git'] : []),
+          ...(hasUnsavedAgentResourceChanges ? ['agent-resources'] : [])
+        ])
       }),
-    [activeSectionId, mountedSectionIds, navSections, settingsSearchQuery, visibleSectionIds]
+    [
+      activeSectionId,
+      hasUnsavedAgentResourceChanges,
+      hasUnsavedSourceControlAiPromptChanges,
+      mountedSectionIds,
+      navSections,
+      settingsSearchQuery,
+      visibleSectionIds
+    ]
   )
   const windowsTerminalCapabilityOwnerKey = useWindowsTerminalCapabilityOwnerKey(
     settings?.activeRuntimeEnvironmentId
@@ -1112,7 +1185,7 @@ function Settings(): React.JSX.Element {
       sectionId: string,
       modifiers?: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
     ): Promise<void> => {
-      if (sectionId !== activeSectionId && !(await confirmDiscardSourceControlAiPromptChanges())) {
+      if (sectionId !== activeSectionId && !(await confirmDiscardSettingsChanges())) {
         return
       }
       // Why: Shift-click the Experimental row unlocks the hidden power-user group (session-only).
@@ -1129,16 +1202,11 @@ function Settings(): React.JSX.Element {
       }
       setActiveSectionId(sectionId)
     },
-    [
-      activeSectionId,
-      confirmDiscardSourceControlAiPromptChanges,
-      setSettingsSearchQuery,
-      settingsSearchQuery
-    ]
+    [activeSectionId, confirmDiscardSettingsChanges, setSettingsSearchQuery, settingsSearchQuery]
   )
 
   const openComputerUseFromBrowser = useCallback(async () => {
-    if (!(await confirmDiscardSourceControlAiPromptChanges())) {
+    if (!(await confirmDiscardSettingsChanges())) {
       return
     }
     pendingNavSectionRef.current = 'computer-use'
@@ -1149,13 +1217,13 @@ function Settings(): React.JSX.Element {
     }
     // Why: pending refs don't schedule a render; bump state to rerun the jump effect.
     setPendingNavRequestTick((tick) => tick + 1)
-  }, [confirmDiscardSourceControlAiPromptChanges, setSettingsSearchQuery, settingsSearchQuery])
+  }, [confirmDiscardSettingsChanges, setSettingsSearchQuery, settingsSearchQuery])
 
   if (!settings) {
     return (
       <div
         ref={setSettingsRootNode}
-        className="settings-view-shell flex min-h-0 flex-1 overflow-hidden bg-background"
+        className="settings-view-shell app-wallpaper-background-surface flex min-h-0 flex-1 overflow-hidden"
       >
         <div className="flex flex-1 items-center justify-center text-muted-foreground">
           {translate('auto.components.settings.Settings.c7ad095d96', 'Loading settings...')}
@@ -1197,7 +1265,7 @@ function Settings(): React.JSX.Element {
   return (
     <div
       ref={setSettingsRootNode}
-      className="settings-view-shell flex min-h-0 flex-1 overflow-hidden bg-background"
+      className="settings-view-shell flex min-h-0 flex-1 overflow-hidden"
     >
       <SettingsSidebar
         settings={settings}
@@ -1212,7 +1280,7 @@ function Settings(): React.JSX.Element {
         onSelectSection={scrollToSection}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="app-wallpaper-background-surface flex min-h-0 flex-1 flex-col">
         <div
           ref={setContentScrollNode}
           className={cn(
@@ -1298,6 +1366,27 @@ function Settings(): React.JSX.Element {
                   searchEntries={getSectionSearchEntries('orchestration')}
                 >
                   {isSectionMounted('orchestration') ? <OrchestrationPane /> : null}
+                </SettingsSection>
+
+                <SettingsSection
+                  id="agent-resources"
+                  title={translate(
+                    'auto.components.settings.Settings.agentResourcesTitle',
+                    'Agent Resources'
+                  )}
+                  description={translate(
+                    'auto.components.settings.Settings.agentResourcesDescription',
+                    'Inspect and edit project AI instructions, skills, MCP configs, prompts, and agent files.'
+                  )}
+                  searchEntries={getSectionSearchEntries('agent-resources')}
+                  forceVisible={hasUnsavedAgentResourceChanges}
+                >
+                  {isSectionMounted('agent-resources') ? (
+                    <AgentResourcesPane
+                      discardSignal={agentResourceDiscardSignal}
+                      onDirtyChange={setHasUnsavedAgentResourceChanges}
+                    />
+                  ) : null}
                 </SettingsSection>
 
                 {linearConnected ? (

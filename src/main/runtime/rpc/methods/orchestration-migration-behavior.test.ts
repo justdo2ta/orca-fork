@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
-  ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY
+  ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY,
+  ORCHESTRATION_POLICY_V2_RUNTIME_CAPABILITY
 } from '../../../../shared/protocol-version'
+import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { OrchestrationDb } from '../../orchestration/db'
 import { RpcDispatcher } from '../dispatcher'
@@ -244,5 +246,133 @@ describe('orchestration migration behavior', () => {
     ).rejects.toMatchObject({ code: 'capability_unsupported' })
     expect(db.getTask(task.id)?.status).toBe('ready')
     expect(db.getDispatchContext(task.id)).toBeUndefined()
+  })
+
+  it('fails closed before home mutation when a worker server cannot receive policy snapshots', async () => {
+    const { db, runtime } = createRuntime()
+    const template = BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!
+    const playbook = db.saveOrchestrationPlaybook({
+      name: template.name,
+      policy: structuredClone(template.policy)
+    })
+    const run = db.createRun({
+      objective: 'policy-bound remote worker',
+      coordinatorHandle: 'term_coord',
+      coordinatorPaneKey: 'tab_coord:leaf_coord',
+      explicitPlaybookId: playbook.id
+    })
+    const task = db.createTask({ spec: 'remote review', runId: run.id })
+    const policySnapshot = db.getRunOrchestrationPolicySnapshot(run.id)!
+    vi.spyOn(runtime, 'resolveOrchestrationWorkerServer').mockReturnValue({
+      environmentId: 'environment_windows',
+      name: 'windows',
+      peerFingerprint: 'windows_peer'
+    })
+    vi.spyOn(runtime, 'callOrchestrationWorkerServer').mockResolvedValue({
+      capabilities: [
+        ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
+        ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY
+      ]
+    })
+
+    await expect(
+      startFederatedWorker({
+        params: {
+          task: task.id,
+          from: 'term_coord',
+          on: 'windows',
+          worktree: 'new-top-level',
+          repo: 'id:windows-repo',
+          name: 'remote-work',
+          agent: 'claude'
+        },
+        runtime,
+        db,
+        runId: run.id,
+        task,
+        policySnapshot,
+        orchestrationMutation: {
+          callerFingerprint: 'caller',
+          requestId: 'policy_remote_start',
+          method: 'orchestration.workerStart',
+          payloadHash: 'payload'
+        }
+      })
+    ).rejects.toMatchObject({ code: 'policy_remote_capability_required' })
+    expect(db.getTask(task.id)?.status).toBe('ready')
+    expect(db.getDispatchContext(task.id)).toBeUndefined()
+  })
+
+  it('transfers a policy snapshot only after the worker capability is advertised', async () => {
+    const { db, runtime } = createRuntime()
+    const template = BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!
+    const playbook = db.saveOrchestrationPlaybook({
+      name: template.name,
+      policy: structuredClone(template.policy)
+    })
+    const run = db.createRun({
+      objective: 'capable policy worker',
+      coordinatorHandle: 'term_coord',
+      coordinatorPaneKey: 'tab_coord:leaf_coord',
+      explicitPlaybookId: playbook.id
+    })
+    const task = db.createTask({ spec: 'remote review', runId: run.id })
+    const policySnapshot = db.getRunOrchestrationPolicySnapshot(run.id)!
+    let transferredPolicy: unknown
+    vi.spyOn(runtime, 'resolveOrchestrationWorkerServer').mockReturnValue({
+      environmentId: 'environment_windows',
+      name: 'windows',
+      peerFingerprint: 'windows_peer'
+    })
+    vi.spyOn(runtime, 'callOrchestrationWorkerServer').mockImplementation(
+      async (_environmentId, method, params) => {
+        if (method === 'status.get') {
+          return {
+            capabilities: [
+              ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
+              ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY,
+              ORCHESTRATION_POLICY_V2_RUNTIME_CAPABILITY
+            ]
+          }
+        }
+        const input = params as { dispatchId: string; policySnapshot?: unknown }
+        transferredPolicy = input.policySnapshot
+        return {
+          dispatchId: input.dispatchId,
+          state: 'ready',
+          runtimeEpoch: 'remote-runtime',
+          worktreeId: 'remote-worktree',
+          terminalHandle: 'remote-terminal',
+          effects: [],
+          residualResources: []
+        }
+      }
+    )
+
+    const result = (await startFederatedWorker({
+      params: {
+        task: task.id,
+        from: 'term_coord',
+        on: 'windows',
+        worktree: 'new-top-level',
+        repo: 'id:windows-repo',
+        name: 'remote-work',
+        agent: 'claude'
+      },
+      runtime,
+      db,
+      runId: run.id,
+      task,
+      policySnapshot,
+      orchestrationMutation: {
+        callerFingerprint: 'caller',
+        requestId: 'capable_policy_remote_start',
+        method: 'orchestration.workerStart',
+        payloadHash: 'payload'
+      }
+    })) as { state: string }
+
+    expect(result.state).toBe('ready')
+    expect(transferredPolicy).toEqual(policySnapshot)
   })
 })

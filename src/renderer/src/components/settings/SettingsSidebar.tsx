@@ -216,7 +216,7 @@ export function SettingsSidebar({
 
   return (
     <aside
-      className="flex w-[280px] shrink-0 flex-col border-r border-worktree-sidebar-border bg-worktree-sidebar"
+      className="app-wallpaper-worktree-sidebar-surface flex w-[280px] shrink-0 flex-col border-r border-worktree-sidebar-border"
       style={leftSidebarStyle}
     >
       <div className="border-b border-worktree-sidebar-border px-3 py-3">

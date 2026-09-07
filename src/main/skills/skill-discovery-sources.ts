@@ -71,6 +71,7 @@ export function buildSkillDiscoverySources(
     homeDir?: string
     cwd?: string
     repos?: Repo[]
+    projectPaths?: readonly string[]
     includeCwd?: boolean
     pathApi?: SkillDiscoveryPathApi
     providerRootOverrides?: SkillProviderRootOverrides
@@ -223,6 +224,9 @@ export function buildSkillDiscoverySources(
   ]
 
   const projectPaths = new Set<string>()
+  for (const projectPath of args.projectPaths ?? []) {
+    projectPaths.add(projectPath)
+  }
   for (const repo of args.repos ?? []) {
     // Why: runtime-owned repos can have no legacy connectionId while their
     // paths are meaningful only on a remote host.

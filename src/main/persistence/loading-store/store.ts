@@ -509,6 +509,10 @@ export type PtyBindingSourceExpectation = {
 }
 
 export class Store {
+  getProfileDataDirectory(): string {
+    return dirname(this.dataFile)
+  }
+
   // Why readonly: the operations wrappers below capture this reference once and are memoized.
   private readonly state: PersistedState
   private readonly dataFile: string

@@ -3,6 +3,7 @@ import type { CliStatusResult, RuntimeStatus } from '../../shared/runtime-types'
 import type { RuntimeOrchestrationEnvelope } from '../../shared/runtime-rpc-envelope'
 import {
   isOrchestrationMutation,
+  isOrchestrationRpcMethod,
   orchestrationMigrationData
 } from '../../shared/orchestration-rpc-contract'
 import { parsePairingCode, type PairingOffer } from '../../shared/pairing'
@@ -88,7 +89,7 @@ export class RuntimeClient {
       : {}
     const envelope = {
       orchestrationCapability: options?.orchestrationCapability,
-      orchestrationContractVersion: method.startsWith('orchestration.')
+      orchestrationContractVersion: isOrchestrationRpcMethod(method)
         ? ORCHESTRATION_CONTRACT_VERSION
         : undefined,
       orchestrationRequestId,

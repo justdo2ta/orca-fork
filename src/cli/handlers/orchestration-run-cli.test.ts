@@ -8,6 +8,7 @@ vi.mock('../selectors', () => ({ getTerminalHandle: getTerminalHandleMock }))
 
 import { printResult } from '../format'
 import { ORCHESTRATION_HANDLERS } from './orchestration'
+import { ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY } from '../../shared/protocol-version'
 
 describe('lightweight Run CLI handlers', () => {
   beforeEach(() => {
@@ -33,6 +34,71 @@ describe('lightweight Run CLI handlers', () => {
       objective: 'Coordinate work',
       from: 'term_coord'
     })
+  })
+
+  it('passes an explicit or project-scoped playbook selection to Run creation', async () => {
+    callMock
+      .mockResolvedValueOnce({
+        result: { capabilities: [ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY] }
+      })
+      .mockResolvedValueOnce({
+        result: {
+          run: { id: 'run_2', objective: 'Ship safely', consumer_generation: 1 },
+          policySnapshot: null
+        }
+      })
+    await ORCHESTRATION_HANDLERS['orchestration run-create']({
+      flags: new Map<string, string | boolean>([
+        ['objective', 'Ship safely'],
+        ['project-id', 'project-1'],
+        ['playbook', 'playbook-1'],
+        ['playbook-revision', '3'],
+        ['from', 'term_coord']
+      ]),
+      client: { call: callMock },
+      cwd: '/tmp/repo',
+      json: true
+    } as never)
+    expect(callMock).toHaveBeenNthCalledWith(1, 'status.get')
+    expect(callMock).toHaveBeenNthCalledWith(2, 'orchestration.runCreate', {
+      objective: 'Ship safely',
+      from: 'term_coord',
+      projectId: 'project-1',
+      playbookId: 'playbook-1',
+      expectedPlaybookRevision: 3
+    })
+  })
+
+  it('fails before Run creation when an older runtime would strip playbook selectors', async () => {
+    callMock.mockResolvedValueOnce({ result: { capabilities: [] } })
+
+    await expect(
+      ORCHESTRATION_HANDLERS['orchestration run-create']({
+        flags: new Map<string, string | boolean>([
+          ['objective', 'Ship safely'],
+          ['project-id', 'project-1']
+        ]),
+        client: { call: callMock },
+        cwd: '/tmp/repo',
+        json: true
+      } as never)
+    ).rejects.toMatchObject({ code: 'incompatible_runtime' })
+    expect(callMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a playbook revision without an explicit playbook', async () => {
+    await expect(
+      ORCHESTRATION_HANDLERS['orchestration run-create']({
+        flags: new Map<string, string | boolean>([
+          ['objective', 'Ship safely'],
+          ['playbook-revision', '3']
+        ]),
+        client: { call: callMock },
+        cwd: '/tmp/repo',
+        json: true
+      } as never)
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
+    expect(callMock).not.toHaveBeenCalled()
   })
 
   it('reuses the same explicit binding path for run-use and run-current', async () => {

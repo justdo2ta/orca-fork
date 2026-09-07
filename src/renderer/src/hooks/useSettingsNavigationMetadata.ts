@@ -61,6 +61,7 @@ import { getQuickCommandsPaneSearchEntries } from '@/components/settings/quick-c
 import { getBrowserPaneCombinedSearchEntries } from '@/components/settings/browser-pane-search'
 import { getNotificationsPaneSearchEntries } from '@/components/settings/notifications-search'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration-search'
+import { getAgentResourcesPaneSearchEntries } from '@/components/settings/agent-resources-search'
 import { getArtifactsSettingsSearchEntries } from '@/components/settings/artifacts-settings-search'
 import { getShareSkillsSettingsSearchEntries } from '@/components/settings/share-skills-settings-search'
 import { getAutomationsSettingsSearchEntries } from '@/components/settings/automations-settings-search'
@@ -203,6 +204,20 @@ export function buildSettingsNavigationMetadata({
       ),
       icon: Network,
       searchEntries: getOrchestrationPaneSearchEntries(),
+      group: 'capabilities'
+    },
+    {
+      id: 'agent-resources',
+      title: translate(
+        'auto.hooks.useSettingsNavigationMetadata.agentResourcesTitle',
+        'Agent Resources'
+      ),
+      description: translate(
+        'auto.hooks.useSettingsNavigationMetadata.agentResourcesDescription',
+        'Inspect and edit project AI instructions, skills, MCP configs, prompts, and agent files.'
+      ),
+      icon: Files,
+      searchEntries: getAgentResourcesPaneSearchEntries(),
       group: 'capabilities'
     },
     // Why: only surfaced once Linear is connected — a capability that needs a

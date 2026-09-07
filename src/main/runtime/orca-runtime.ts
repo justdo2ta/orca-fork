@@ -236,6 +236,7 @@ import type {
 } from '../../shared/orchestration-compatibility-evidence'
 import {
   isOrchestrationMutation,
+  isOrchestrationRpcMethod,
   orchestrationMigrationData
 } from '../../shared/orchestration-rpc-contract'
 import type {
@@ -1222,6 +1223,8 @@ import {
   getSpeechModelDeletionErrorCode
 } from '../speech/speech-model-deletion'
 import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/commit-message-agent-environment'
+import { createConversationService } from '../conversations/create-conversation-service'
+import type { ConversationService } from '../conversations/conversation-service'
 import { scanNestedRepos } from '../project-groups/nested-repo-discovery'
 import {
   createNestedProjectGroupResolver,
@@ -3666,6 +3669,7 @@ export class OrcaRuntimeService {
   private ptyControllerInventoryGenerationByProvider = new Map<string, number>()
   private accountServices: RuntimeAccountServices | null = null
   private commitMessageAgentEnv: CommitMessageAgentEnvironmentResolvers | null = null
+  private conversationService: ConversationService | null = null
   private automationService: AutomationService | null = null
   private artifactService: ArtifactCloudService | null = null
   private skillCloudService: SkillCloudService | null = null
@@ -3797,6 +3801,11 @@ export class OrcaRuntimeService {
 
   getLocalProvider(): IPtyProvider | null {
     return this.getLocalProviderFn ? this.getLocalProviderFn() : null
+  }
+
+  getSshProviderForOrchestrationResourcePreflight(connectionId: string): IPtyProvider | null {
+    const provider = this.getSshProviderFn?.(connectionId)
+    return provider?.requestHostRpc ? provider : null
   }
 
   private async stopPtysForDestructiveWorktreeRemoval(
@@ -5784,7 +5793,7 @@ export class OrcaRuntimeService {
       method,
       params,
       timeoutMs,
-      method.startsWith('orchestration.')
+      isOrchestrationRpcMethod(method)
         ? { ...envelope, orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION }
         : envelope
     )
@@ -14417,6 +14426,16 @@ export class OrcaRuntimeService {
     return this.commitMessageAgentEnv ?? undefined
   }
 
+  getConversationService(): ConversationService {
+    const store = this.requireStore()
+    this.conversationService ??= createConversationService(
+      store,
+      store.getProfileDataDirectory(),
+      () => this.getCommitMessageAgentEnvironmentResolvers()
+    )
+    return this.conversationService
+  }
+
   // Lists the speech-model catalog joined with live download/ready state, plus
   // the current enabled flag + selected model, so mobile can present a dictation
   // setup sheet and drive remote enable/download. Always targets this (paired)
@@ -18772,6 +18791,18 @@ export class OrcaRuntimeService {
     const isRunningAgent = await this.isTerminalRunningAgent(handle)
     this.assertTerminalAgentStatusPtyBinding(handle, ptyId)
     return { handle, isRunningAgent, status: null }
+  }
+
+  async getTerminalOrchestrationAgent(handle: string): Promise<TuiAgent | null> {
+    const ptyId = this.getTerminalAgentStatusPtyId(handle)
+    const pty = this.ptysById.get(ptyId)
+    const known = pty?.launchAgent ?? pty?.foregroundAgent ?? null
+    if (known || !pty || !this.ptyController) {
+      return known
+    }
+    const recognized = recognizeAgentProcess(await this.ptyController.getForegroundProcess(ptyId))
+    pty.foregroundAgent = recognized?.agent ?? null
+    return pty.foregroundAgent
   }
 
   private getTerminalAgentStatusPtyId(handle: string): string {

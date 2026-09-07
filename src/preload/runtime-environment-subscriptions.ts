@@ -1,11 +1,14 @@
-import type { RuntimeRpcResponse } from '../shared/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../shared/runtime-rpc-envelope'
 
 type RuntimeEnvironmentSubscribeArgs = {
   selector: string
   method: string
   params?: unknown
   timeoutMs?: number
-}
+} & RuntimeOrchestrationEnvelope
 
 type RuntimeEnvironmentSubscriptionCallbacks = {
   onResponse: (response: RuntimeRpcResponse<unknown>) => void

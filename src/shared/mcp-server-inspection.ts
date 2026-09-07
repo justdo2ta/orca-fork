@@ -5,10 +5,22 @@ import {
 } from './mcp-config-inspection-limits'
 import type { McpServerSummary, McpServerTransport } from './mcp-config'
 
-const SENSITIVE_ENV_KEY_PATTERN =
-  /(api[_-]?key|auth|bearer|cookie|credential|password|private[_-]?key|secret|session|token)/i
-const SENSITIVE_ENV_VALUE_PATTERN =
-  /(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|xox[baprs]-[A-Za-z0-9-]{12,})/
+const MASKED_VALUE = '••••••••'
+const SENSITIVE_NAME_SOURCE =
+  'api[_-]?key|auth|bearer|cookie|credential|password|private[_-]?key|secret|session|token'
+const SECRET_TOKEN_SOURCE =
+  'sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|xox[baprs]-[A-Za-z0-9-]{12,}'
+const SENSITIVE_ENV_KEY_PATTERN = new RegExp(`(${SENSITIVE_NAME_SOURCE})`, 'i')
+const SENSITIVE_ENV_VALUE_PATTERN = new RegExp(`(${SECRET_TOKEN_SOURCE})`)
+const SECRET_TOKEN_GLOBAL_PATTERN = new RegExp(SECRET_TOKEN_SOURCE, 'g')
+// Why: `token=abc` in a URL query or a `--api-key=abc` argv string is the same
+// credential the env masker already hides; `&`/`#` bound the value so one query
+// parameter cannot swallow the rest of the URL.
+const SENSITIVE_ASSIGNMENT_PATTERN = new RegExp(
+  `([^\\s=&#]*(?:${SENSITIVE_NAME_SOURCE})[^\\s=&#]*=)[^\\s&#]*`,
+  'gi'
+)
+const URL_CREDENTIALS_PATTERN = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#@]*@/i
 
 type BoundedString = { value?: string; oversized: boolean }
 type BoundedEnv = { value?: Record<string, string>; oversized: boolean }
@@ -48,14 +60,26 @@ export function summarizeMcpServer(name: string, entry: unknown): McpServerSumma
     name,
     transport,
     status: enabled ? 'enabled' : 'disabled',
-    command: command.value,
-    url: url.value,
+    command: command.value === undefined ? undefined : maskMcpSecretText(command.value),
+    url: url.value === undefined ? undefined : maskMcpUrl(url.value),
     env: env.value
   }
 }
 
 export function maskMcpEnv(env: unknown): Record<string, string> | undefined {
   return inspectMcpEnv(env).value
+}
+
+export function maskMcpSecretText(value: string): string {
+  return value
+    .replace(SENSITIVE_ASSIGNMENT_PATTERN, `$1${MASKED_VALUE}`)
+    .replace(SECRET_TOKEN_GLOBAL_PATTERN, MASKED_VALUE)
+}
+
+// Why: userinfo (`https://user:pass@host`) is a live credential, but the scheme,
+// host, and path are what identify the server, so only the credential is hidden.
+export function maskMcpUrl(value: string): string {
+  return maskMcpSecretText(value.replace(URL_CREDENTIALS_PATTERN, `$1${MASKED_VALUE}@`))
 }
 
 function inspectMcpEnv(env: unknown): BoundedEnv {
@@ -83,7 +107,7 @@ function inspectMcpEnv(env: unknown): BoundedEnv {
     }
     masked[key] =
       SENSITIVE_ENV_KEY_PATTERN.test(key) || SENSITIVE_ENV_VALUE_PATTERN.test(value)
-        ? '••••••••'
+        ? MASKED_VALUE
         : value
   }
   return { value: masked, oversized: false }

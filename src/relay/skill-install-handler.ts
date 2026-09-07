@@ -1,14 +1,5 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import {
-  SKILL_BUNDLE_INSTALL_CAPABILITY,
-  SKILL_BUNDLE_PREVIEW_CAPABILITY,
-  SKILL_INSTALL_CAPABILITY,
-  SKILL_INSTALL_PROVIDERS_CAPABILITY,
-  SKILL_INSTALL_PROGRESS_CAPABILITY,
-  SKILL_MANAGEMENT_CAPABILITY,
-  SKILL_UPLOAD_CAPABILITY
-} from '../shared/skill-install-capability'
 import type { ManagedSkillInstall } from '../shared/skill-install-contract'
 import type { SkillBundleInstallProgress } from '../shared/skill-bundle-install-contract'
 import {
@@ -63,16 +54,6 @@ import { recoverPendingSkillTransactions } from '../main/skills/skill-transactio
 import { resolveEnvironmentSkillProviderRoots } from '../main/skills/skill-provider-runtime-roots'
 
 const SSH_SKILL_ENVIRONMENT_ID = 'ssh-host'
-
-export const SKILL_RELAY_CAPABILITIES = [
-  SKILL_INSTALL_CAPABILITY,
-  SKILL_INSTALL_PROVIDERS_CAPABILITY,
-  SKILL_BUNDLE_INSTALL_CAPABILITY,
-  SKILL_BUNDLE_PREVIEW_CAPABILITY,
-  SKILL_INSTALL_PROGRESS_CAPABILITY,
-  SKILL_UPLOAD_CAPABILITY,
-  SKILL_MANAGEMENT_CAPABILITY
-] as const
 
 export class SkillInstallHandler {
   private readonly homeDirectory: string

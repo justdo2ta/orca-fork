@@ -4,6 +4,7 @@ import { ORCHESTRATION_METHODS } from './orchestration'
 import { createOrchestrationRpcHarness } from './orchestration-rpc-test-harness'
 import type { OrchestrationDb } from '../../orchestration/db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
+import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 
 describe('orchestration RPC methods', () => {
   const h = createOrchestrationRpcHarness()
@@ -26,7 +27,35 @@ describe('orchestration RPC methods', () => {
 
   it('registers all expected methods', () => {
     const registry = buildRegistry(ORCHESTRATION_METHODS)
-    expect(registry.size).toBe(38)
+    expect(registry.size).toBe(65)
+    for (const method of [
+      'teamListV3',
+      'teamSaveV3',
+      'teamDeleteV3',
+      'teamResolveV3',
+      'teamStartV3',
+      'teamRunsV3',
+      'teamShowV3',
+      'teamResumeV3',
+      'teamStopV3',
+      'teamFollowupV3',
+      'teamRecommendV3'
+    ]) {
+      expect(registry.has(`agentOrchestration.${method}`)).toBe(true)
+    }
+    expect(registry.has('agentOrchestration.playbookList')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookSaveV2')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookPromoteV2')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookDeleteV2')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookActivateV2')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookDeactivateV2')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookSave')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookCloneTemplate')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookActivate')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookResolve')).toBe(true)
+    expect(registry.has('agentOrchestration.playbookPreview')).toBe(true)
+    expect(registry.has('agentOrchestration.resourcePickerList')).toBe(true)
+    expect(registry.has('agentOrchestration.runPolicyShow')).toBe(true)
     expect(registry.has('orchestration.workerRelease')).toBe(true)
     expect(registry.has('orchestration.workerRetain')).toBe(true)
     expect(registry.has('orchestration.workerList')).toBe(true)
@@ -84,6 +113,79 @@ describe('orchestration RPC methods', () => {
 
       expect(created.run.consumer_generation).toBe(1)
       expect(current.run?.id).toBe(created.run.id)
+    })
+
+    it('rejects a playbook revision when no explicit playbook is selected', async () => {
+      setup(false)
+      vi.spyOn(runtime, 'getTerminalPaneKey').mockReturnValue(coordinatorPaneKey)
+
+      await expect(
+        call('orchestration.runCreate', {
+          objective: 'Ambiguous revision',
+          from: 'term_coord',
+          expectedPlaybookRevision: 2
+        })
+      ).rejects.toThrow('--playbook-revision requires --playbook')
+      expect(db.listRuns().runs.filter((run) => run.legacy === 0)).toHaveLength(0)
+    })
+
+    it('requires the configured Codex coordinator before creating a policy-bound Run', async () => {
+      setup(false)
+      vi.spyOn(runtime, 'getTerminalPaneKey').mockReturnValue(coordinatorPaneKey)
+      vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(true)
+      vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue('claude')
+      const playbook = db.saveOrchestrationPlaybook({
+        name: 'Codex-led',
+        policy: structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      })
+
+      await expect(
+        call('orchestration.runCreate', {
+          objective: 'Wrong coordinator',
+          from: 'term_coord',
+          playbookId: playbook.id
+        })
+      ).rejects.toMatchObject({ code: 'policy_coordinator_identity_required' })
+      expect(db.listRuns().runs.filter((run) => run.legacy === 0)).toHaveLength(0)
+    })
+
+    it('snapshots a policy-bound Run when the live coordinator is Codex', async () => {
+      setup(false)
+      vi.spyOn(runtime, 'getTerminalPaneKey').mockReturnValue(coordinatorPaneKey)
+      vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(true)
+      vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue('codex')
+      const playbook = db.saveOrchestrationPlaybook({
+        name: 'Codex-led',
+        policy: structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      })
+
+      const created = (await call('orchestration.runCreate', {
+        objective: 'Verified coordinator',
+        from: 'term_coord',
+        playbookId: playbook.id
+      })) as { policySnapshot: { playbookId: string } }
+
+      expect(created.policySnapshot.playbookId).toBe(playbook.id)
+    })
+
+    it('rejects an exited Codex terminal before creating a policy-bound Run', async () => {
+      setup(false)
+      vi.spyOn(runtime, 'getTerminalPaneKey').mockReturnValue(coordinatorPaneKey)
+      vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(false)
+      vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue('codex')
+      const playbook = db.saveOrchestrationPlaybook({
+        name: 'Codex-led',
+        policy: structuredClone(BUILT_IN_ORCHESTRATION_PLAYBOOKS[0]!.policy)
+      })
+
+      await expect(
+        call('orchestration.runCreate', {
+          objective: 'Stale coordinator',
+          from: 'term_coord',
+          playbookId: playbook.id
+        })
+      ).rejects.toMatchObject({ code: 'policy_coordinator_identity_required' })
+      expect(runtime.getTerminalOrchestrationAgent).not.toHaveBeenCalled()
     })
 
     it('requires runtime-observed stable pane identity for binding', async () => {

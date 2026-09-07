@@ -12,6 +12,12 @@ export class RuntimeRpcCallError extends Error {
   }
 }
 
+// Why: mobile-scope device tokens are denied non-allowlisted runtime methods
+// with code 'forbidden'. Callers use this to surface one scope-mismatch banner.
+export function isRuntimeScopeForbiddenError(error: unknown): boolean {
+  return error instanceof RuntimeRpcCallError && error.code === 'forbidden'
+}
+
 // Why: transports re-wrap the token into a longer message and drop the cause (Electron IPC's
 // "Error invoking remote method 'x': Error: selector_not_found", relay envelope re-throws), so the
 // token classifies only as the whole message or after a real message boundary (": " or a newline) —

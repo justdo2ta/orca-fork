@@ -175,6 +175,62 @@ describe('registerRuntimeEnvironmentHandlers', () => {
     expect(subscribeRemoteRuntimeSharedControlRequestMock).not.toHaveBeenCalled()
   })
 
+  it('forwards a defined orchestration envelope on an abortable remote mutation', async () => {
+    registerRuntimeEnvironmentHandlers(store as never)
+    subscribeRemoteRuntimeRequestMock.mockResolvedValue({
+      requestId: 'playbook-mutation',
+      close: vi.fn(),
+      sendBinary: vi.fn()
+    })
+    const add = handler<
+      { name: string; pairingCode: string },
+      { environment: { id: string; name: string } }
+    >('runtimeEnvironments:addFromPairingCode')
+    await add(null, { name: 'desk', pairingCode: pairingCode() })
+    const subscribe = handler<
+      {
+        selector: string
+        method: string
+        params?: unknown
+        orchestrationContractVersion?: number
+        orchestrationRequestId?: string
+      },
+      { subscriptionId: string; requestId: string }
+    >('runtimeEnvironments:subscribe')
+
+    await subscribe(
+      {
+        sender: {
+          id: 1,
+          isDestroyed: () => false,
+          send: vi.fn(),
+          once: vi.fn(),
+          removeListener: vi.fn()
+        }
+      },
+      {
+        selector: 'desk',
+        method: 'agentOrchestration.playbookDeactivate',
+        params: { scope: { kind: 'global' } },
+        orchestrationContractVersion: 1,
+        orchestrationRequestId: 'mutation-1'
+      }
+    )
+
+    expect(subscribeRemoteRuntimeRequestMock).toHaveBeenCalledWith(
+      expect.any(Object),
+      'agentOrchestration.playbookDeactivate',
+      { scope: { kind: 'global' } },
+      15_000,
+      expect.any(Object),
+      undefined,
+      expect.objectContaining({
+        orchestrationContractVersion: 1,
+        orchestrationRequestId: 'mutation-1'
+      })
+    )
+  })
+
   it('routes passive subscriptions through shared control when supported', async () => {
     registerRuntimeEnvironmentHandlers(store as never)
     sendRemoteRuntimeRequestMock.mockResolvedValue({

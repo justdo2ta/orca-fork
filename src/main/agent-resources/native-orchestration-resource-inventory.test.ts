@@ -8,7 +8,7 @@ import type {
   StageResourceBinding
 } from '../../shared/orchestration-playbook-types'
 import { buildOrchestrationResourcePreflight } from '../../shared/orchestration-resource-preflight'
-import type { Repo } from '../../shared/repo-types'
+import type { Repo } from '../../shared/repository/repo-types'
 import { buildNativeOrchestrationResourceInventory } from './native-orchestration-resource-inventory'
 
 const temporaryDirectories: string[] = []

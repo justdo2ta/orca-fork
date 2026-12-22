@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TeamCatalog } from '../../../shared/agent-team-types'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 const mocks = vi.hoisted(() => ({ supports: vi.fn(), list: vi.fn(), save: vi.fn() }))
 vi.mock('@/runtime/agent-team-client', () => ({

@@ -1,4 +1,4 @@
-import { getShortcutPlatform } from '@/lib/shortcut-platform'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 
 type AgentResourceSaveShortcutEvent = {
   key: string

@@ -1,28 +1,55 @@
-import type { DispatchContextRow, WorkerDispatchRow } from '../../types'
+import type { DispatchContextRow, TaskRow, WorkerDispatchRow } from '../orchestration-records'
 import { OrchestrationError } from '../../orchestration-error'
+import { ensureMutationReceiptCapacity } from '../mutation-receipts/mutation-receipt-capacity'
+import { ORCHESTRATION_CONTRACT_VERSION as CURRENT_CONTRACT_VERSION } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import {
-  assertRunPolicyParallelLimit,
-  assertRunPolicyStageDispatch
-} from '../../run-policy-guidance'
-import type { TuiAgent } from '../../../../../shared/tui-agent'
-import type { OrchestrationRunPolicySnapshot } from '../../../../../shared/orchestration-playbook-types'
-import { ensureMutationReceiptCapacity } from '../../mutation-receipt-capacity'
-import { CURRENT_CONTRACT_VERSION } from '../contract-constants'
+  assertWorkerDispatchPolicy,
+  recordWorkerDispatchAttempt,
+  type WorkerDispatchPolicyParams
+} from '../playbooks/worker-dispatch-policy'
 import { generateId } from '../generated-id'
 import type { OrchestrationDb } from '../orchestration-db'
+import { followUpStageId } from '../playbooks/task-stage-policy'
+import { insertStartingDispatchContextRow } from '../dispatch-row-writer'
+import {
+  inheritConnectorTurnSource,
+  recordedCreatorIdentity,
+  type DispatchCreator
+} from '../dispatch-depth'
+import { getProvenRemoteDispatchCreator } from '../remote-owned/remote-placement-hold'
+import { transitionLifecycleWithDb } from '../lifecycle-transition'
+import { taskNotFoundError } from '../../coordinator/dispatch/task-dispatch-refusal'
+import { claimTaskForStart } from '../tasks/task-start-claim'
+import { reopenSettledAdoptedTask } from '../tasks/adopted-task-reopen'
+import {
+  assertWorkerFollowUpUnclaimed,
+  takeFollowUpMail
+} from '../dispatch-context/worker-follow-up-lineage'
+import {
+  requireRetainedWorkerTerminal,
+  type RetainedWorkerAuthority
+} from '../worker-terminal/worker-terminal-transfer'
+import { RETAINED_CHAT_BEFORE_BRIEF_STAGE } from './restart-cut-worker-start'
 
 export function createStartingWorkerDispatch(
   this: OrchestrationDb,
   params: {
-    taskId: string
+    taskId?: string
+    taskSpec?: string
+    /** The paired coordinator's ID for this Task: an existing one is reopened, else the new one takes it. */
+    adoptTaskId?: string
+    taskRunId?: string
+    taskCreatedByTerminalHandle?: string
+    taskCreatedByPaneKey?: string
+    taskCreatedByProcessIncarnation?: string
+    taskCreatedByRunGeneration?: number
+    taskTitle?: string
+    taskDeps?: string[]
+    taskParentId?: string
     startOptions: unknown
     launchTokenHash?: string
     retryOf?: string
-    handoffReason?: 'retry' | 'codex-handoff' | 'manual'
     runtimeEpoch?: string
-    policyMaxParallel?: number
-    policySnapshot?: OrchestrationRunPolicySnapshot
-    policyAgent?: TuiAgent
     federation?: {
       environmentId: string
       environmentName: string
@@ -35,10 +62,35 @@ export function createStartingWorkerDispatch(
       method: string
       payloadHash: string
     }
-  }
-): { dispatch: DispatchContextRow; worker: WorkerDispatchRow } {
+    /** Who is dispatching, for nesting depth. Required so a new caller must decide. */
+    creator: DispatchCreator
+    maxDepth: number
+    /** A worker's own Dispatch that authorized this helper; it must still be the creator here. */
+    requiredCreatorDispatchId?: string
+    /** The settled Dispatch whose worker this follow-up continues; only one follow-up claims it. */
+    followUpOf?: string
+    retainedChat?: { authority: RetainedWorkerAuthority; worktreeId: string; effects: unknown[] }
+    /** Another mutation's pending receipt (a send's follow-up), told what this start accepted. */
+    acceptedBy?: { callerFingerprint: string; requestId: string }
+    /** The Dispatch whose unread mail this follow-up's Task tells it to check, moved to it in the claim. */
+    takesMailOf?: string
+    /** What the creator started it for; a retry or follow-up without one keeps its earlier start's. */
+    originRef?: string
+    /** The question it was started to answer; a retry or follow-up without one keeps its earlier start's. */
+    forMessageId?: string
+    /** Its worker, and the workers under it, start as chats; a retry or follow-up keeps its earlier start's. */
+    chatLineage?: boolean
+  } & WorkerDispatchPolicyParams
+): { dispatch: DispatchContextRow; worker: WorkerDispatchRow; task: TaskRow } {
   this.db.exec('BEGIN IMMEDIATE')
   try {
+    if (params.followUpOf) {
+      assertWorkerFollowUpUnclaimed(this, params.followUpOf)
+    }
+    const retained = params.retainedChat
+    if (retained) {
+      requireRetainedWorkerTerminal(this, retained.authority, retained.worktreeId)
+    }
     if (params.mutationReceipt) {
       const receipt = params.mutationReceipt
       const existing = this.getMutationReceipt(receipt.callerFingerprint, receipt.requestId)
@@ -63,58 +115,67 @@ export function createStartingWorkerDispatch(
         )
         .run(receipt.callerFingerprint, receipt.requestId, receipt.method, receipt.payloadHash)
     }
-    const task = this.getTask(params.taskId)
+    const adopted = params.adoptTaskId ? this.getTask(params.adoptTaskId) : undefined
+    if (adopted && !params.retryOf) {
+      reopenSettledAdoptedTask(this, adopted, params.taskRunId)
+    }
+    const task = params.taskId
+      ? this.getTask(params.taskId)
+      : adopted
+        ? this.getTask(adopted.id)
+        : params.taskSpec
+          ? this.createTask({
+              id: params.adoptTaskId,
+              spec: params.taskSpec,
+              taskTitle: params.taskTitle,
+              stageId: followUpStageId(this, params.taskRunId, params.followUpOf),
+              deps: params.taskDeps,
+              parentId: params.taskParentId,
+              createdByTerminalHandle: params.taskCreatedByTerminalHandle,
+              createdByPaneKey: params.taskCreatedByPaneKey,
+              createdByProcessIncarnation: params.taskCreatedByProcessIncarnation,
+              createdByRunGeneration: params.taskCreatedByRunGeneration,
+              runId: params.taskRunId
+            })
+          : undefined
     if (!task) {
-      throw new OrchestrationError('task_not_found', `Task ${params.taskId} was not found.`)
+      // An inline spec already creates its Task; missing rows here imply an explicit id.
+      const taskId = params.taskId ?? ''
+      throw taskNotFoundError(`Task ${taskId} was not found.`, { taskId })
     }
-    if (params.retryOf) {
-      const prior = this.getDispatchContextById(params.retryOf)
-      const priorWorker = this.getWorkerDispatch(params.retryOf)
-      const latest = this.getDispatchContext(task.id)
-      if (
-        !prior ||
-        prior.task_id !== task.id ||
-        latest?.id !== prior.id ||
-        !priorWorker ||
-        !['failed', 'stopped', 'abandoned'].includes(priorWorker.state) ||
-        !['failed', 'blocked'].includes(task.status)
-      ) {
-        throw new OrchestrationError(
-          'task_not_startable',
-          `Task ${task.id} cannot retry from Dispatch ${params.retryOf}.`
-        )
-      }
-    } else if (task.status !== 'ready') {
+    const peerRun = this.getPeerRun(task.run_id)
+    if (peerRun?.state === 'closed') {
+      // Starts, follow-ups and helpers alike: its coordinator cancelled it.
       throw new OrchestrationError(
-        'task_not_startable',
-        `Task ${task.id} is ${task.status}; only a ready Task can start.`
+        'run_not_found',
+        `Run ${task.run_id} was cancelled by ${peerRun.home_label}. No effects were applied.`,
+        { effectsApplied: false }
       )
     }
-    if (!params.retryOf && params.handoffReason) {
-      throw new OrchestrationError(
-        'invalid_argument',
-        'A handoff reason requires retryOf Dispatch lineage.'
-      )
-    }
-
-    assertRunPolicyParallelLimit({
-      maxParallel: params.policySnapshot?.policy.workflow.maxParallel ?? params.policyMaxParallel,
-      activeDispatchIds: this.listActiveRunDispatchIds(task.run_id)
-    })
-    assertRunPolicyStageDispatch({
-      snapshot: params.policySnapshot,
-      stageId: task.stage_id,
-      agent: params.policyAgent,
-      activeStageIds: this.listActiveRunDispatchStageIds(task.run_id)
-    })
+    assertWorkerDispatchPolicy(this, task, params)
+    const { priorFailures } = claimTaskForStart(this, task, { retryOf: params.retryOf })
 
     const id = generateId('ctx')
-    const attempt = this.db
-      .prepare(
-        'SELECT COALESCE(MAX(attempt_index), 0) + 1 AS attempt_index FROM dispatch_contexts WHERE task_id = ?'
+    const creatorDispatchId = this.resolveCreatorDispatchId(params.creator)
+    if (
+      params.requiredCreatorDispatchId !== undefined &&
+      creatorDispatchId !== params.requiredCreatorDispatchId
+    ) {
+      throw new OrchestrationError(
+        'consumer_fenced',
+        `Dispatch ${params.requiredCreatorDispatchId} is no longer this caller's active work, so it cannot start a helper.`,
+        { effectsApplied: false }
       )
-      .get(task.id) as { attempt_index: number }
-    if (params.mutationReceipt) {
+    }
+    if (creatorDispatchId && this.isWorkerStopRequested(creatorDispatchId)) {
+      throw new OrchestrationError(
+        'consumer_fenced',
+        `Dispatch ${creatorDispatchId} is being stopped, so it cannot start a helper.`,
+        { effectsApplied: false }
+      )
+    }
+    const accepting = params.mutationReceipt ?? params.acceptedBy
+    if (accepting) {
       this.db
         .prepare(
           `UPDATE mutation_receipts
@@ -122,28 +183,51 @@ export function createStartingWorkerDispatch(
            WHERE caller_fingerprint = ? AND request_id = ? AND state = 'pending'`
         )
         .run(
-          JSON.stringify({ accepted: { dispatchId: id } }),
-          params.mutationReceipt.callerFingerprint,
-          params.mutationReceipt.requestId
+          JSON.stringify({ accepted: { taskId: task.id, dispatchId: id } }),
+          accepting.callerFingerprint,
+          accepting.requestId
         )
     }
-    this.db
-      .prepare(
-        `INSERT INTO dispatch_contexts (
-           id, run_id, task_id, contract_version, launch_token_hash,
-           retry_of_dispatch_id, attempt_index, handoff_reason, status, dispatched_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'))`
-      )
-      .run(
-        id,
-        task.run_id,
-        task.id,
-        CURRENT_CONTRACT_VERSION,
-        params.launchTokenHash ?? null,
-        params.retryOf ?? null,
-        attempt.attempt_index,
-        params.retryOf ? (params.handoffReason ?? 'retry') : null
-      )
+    const retryEarlier = params.retryOf ? this.getDispatchContextById(params.retryOf) : undefined
+    const followUpEarlier = params.followUpOf
+      ? this.getDispatchContextById(params.followUpOf)
+      : undefined
+    const earlierDispatches = [retryEarlier, followUpEarlier].filter(
+      (row): row is DispatchContextRow => Boolean(row)
+    )
+    const retryRemoteEarlier =
+      params.retryOf && !retryEarlier
+        ? getProvenRemoteDispatchCreator(this, params.retryOf, task.run_id)
+        : undefined
+    const creator = inheritConnectorTurnSource(recordedCreatorIdentity(params.creator), [
+      ...earlierDispatches.filter((row) => row.run_id === task.run_id),
+      retryRemoteEarlier
+    ])
+    insertStartingDispatchContextRow(this.db, {
+      id,
+      runId: task.run_id,
+      taskId: task.id,
+      contractVersion: CURRENT_CONTRACT_VERSION,
+      launchTokenHash: params.launchTokenHash ?? null,
+      depth: this.resolveChildDispatchDepth(params.creator, params.maxDepth),
+      retryOfDispatchId: params.retryOf ?? null,
+      priorFailures,
+      creatorDispatchId,
+      followUpOfDispatchId: params.followUpOf ?? null,
+      originRef:
+        params.originRef ?? earlierDispatches.find((row) => row.origin_ref)?.origin_ref ?? null,
+      forMessageId:
+        params.forMessageId ??
+        earlierDispatches.find((row) => row.for_message_id)?.for_message_id ??
+        null,
+      chatLineage:
+        params.chatLineage === true || earlierDispatches.some((row) => row.chat_lineage === 1),
+      ...creator
+    })
+    recordWorkerDispatchAttempt(this, id, task, params)
+    if (params.takesMailOf) {
+      takeFollowUpMail(this, params.takesMailOf, id)
+    }
     this.db
       .prepare(
         `INSERT INTO worker_dispatches (
@@ -151,6 +235,23 @@ export function createStartingWorkerDispatch(
          ) VALUES (?, ?, 'starting', 'accepted', ?)`
       )
       .run(id, params.runtimeEpoch ?? null, JSON.stringify(params.startOptions))
+    if (retained) {
+      const { authority } = retained
+      this.prepareStartingWorkerAuthority({
+        dispatchId: id,
+        ...authority,
+        worktreeId: retained.worktreeId,
+        effects: retained.effects,
+        setupState: 'not_applicable',
+        stage: RETAINED_CHAT_BEFORE_BRIEF_STAGE
+      })
+      this.transferWorkerTerminalResourceStatement({
+        ...authority,
+        toDispatchId: id,
+        terminalHandle: authority.handle,
+        endpointId: params.runtimeEpoch
+      })
+    }
     if (params.federation) {
       this.db
         .prepare(
@@ -166,16 +267,21 @@ export function createStartingWorkerDispatch(
           params.federation.protocolVersion
         )
     }
-    this.db
-      .prepare(
-        "UPDATE tasks SET status = 'dispatched', result = NULL, completed_at = NULL WHERE id = ?"
-      )
-      .run(task.id)
+    transitionLifecycleWithDb(this.db, {
+      entity: 'task',
+      id: task.id,
+      from: params.retryOf ? ['failed', 'blocked', 'ready'] : 'ready',
+      to: 'dispatched',
+      projection: { result: null, completed_at: null }
+    })
     this.db.exec('COMMIT')
     this.hasAnyDispatchContextsCache = true
+    const dispatch = this.getDispatchContextById(id) as DispatchContextRow
+    this.workerDockSources?.changedDispatch(id)
     return {
-      dispatch: this.getDispatchContextById(id) as DispatchContextRow,
-      worker: this.getWorkerDispatch(id) as WorkerDispatchRow
+      dispatch,
+      worker: this.getWorkerDispatch(id) as WorkerDispatchRow,
+      task: this.getTask(task.id) as TaskRow
     }
   } catch (error) {
     this.db.exec('ROLLBACK')

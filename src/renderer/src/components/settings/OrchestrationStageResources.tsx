@@ -4,10 +4,10 @@ import type { StageResourceBinding } from '../../../../shared/orchestration-play
 import { Button } from '../ui/button'
 import { OrchestrationResourceBindingEditor } from './OrchestrationResourceBindingEditor'
 import { OrchestrationResourcePicker } from './OrchestrationResourcePicker'
-import { SettingsBadge } from './SettingsFormControls'
+import { SettingsBadge } from './form-controls/SettingsFormControls'
 import { createResourceBinding, type PlaybookStageV2 } from './orchestration-playbook-draft'
-import { translate } from '@/i18n/i18n'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import { useTranslate } from '@/i18n/use-translate'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 type Props = {
   stage: PlaybookStageV2
@@ -22,6 +22,7 @@ export function OrchestrationStageResources({
   projectId,
   onChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const bindings = stage.resourceBindings
   const skillCount = bindings.filter((binding) => binding.kind === 'skill').length
   const mcpCount = bindings.length - skillCount
@@ -63,18 +64,13 @@ export function OrchestrationStageResources({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <p className="text-xs font-medium">
-            {translate(
-              'auto.components.settings.OrchestrationStageResources.title',
-              'Connected resources'
-            )}
+            {t('auto.components.settings.OrchestrationStageResources.title', 'Connected resources')}
           </p>
           <SettingsBadge>
-            {translate('auto.components.settings.OrchestrationStageResources.skill', 'Skill')}{' '}
-            {skillCount}
+            {t('auto.components.settings.OrchestrationStageResources.skill', 'Skill')} {skillCount}
           </SettingsBadge>
           <SettingsBadge>
-            {translate('auto.components.settings.OrchestrationStageResources.mcp', 'MCP')}{' '}
-            {mcpCount}
+            {t('auto.components.settings.OrchestrationStageResources.mcp', 'MCP')} {mcpCount}
           </SettingsBadge>
         </div>
         <div className="flex items-center gap-1">
@@ -92,7 +88,7 @@ export function OrchestrationStageResources({
             onClick={() => addBinding('skill')}
           >
             <Sparkles />
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationStageResources.addSkill',
               'Add Skill manually'
             )}
@@ -105,16 +101,13 @@ export function OrchestrationStageResources({
             onClick={() => addBinding('mcp')}
           >
             <Plug />
-            {translate(
-              'auto.components.settings.OrchestrationStageResources.addMcp',
-              'Add MCP manually'
-            )}
+            {t('auto.components.settings.OrchestrationStageResources.addMcp', 'Add MCP manually')}
           </Button>
         </div>
       </div>
       {bindings.length === 0 ? (
         <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationStageResources.empty',
             'No resources are connected to this stage.'
           )}

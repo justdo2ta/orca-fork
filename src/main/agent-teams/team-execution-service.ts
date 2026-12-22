@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import type { TeamExecution, TeamMember, TeamRun } from '../../shared/agent-team-types'
-import type { NativeChatMessage } from '../../shared/native-chat-types'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { TeamRepository } from './team-repository'
 import { assertTeamExecutionHost } from './team-execution-host'
@@ -8,7 +7,7 @@ import {
   buildTeamExecutionPrompt,
   createTeamExecution,
   extractTeamExecutionResult,
-  teamResultMarkers
+  prepareTeamExecutionPrompt
 } from './team-execution-prompt'
 import { readTeamExecutionTranscript } from './team-execution-transcript'
 import {
@@ -92,9 +91,11 @@ export class TeamExecutionService {
           if (verdict?.status === 'unverifiable') {
             throw new Error('실행 호스트에 중지 요청을 전달할 수 없습니다.')
           }
-          const result = await this.runtime.sendTerminal(execution.terminalHandle, {
-            interrupt: true
-          })
+          const result = await this.runtime.sendTerminal(
+            execution.terminalHandle,
+            { interrupt: true },
+            { inputKind: 'orchestration' }
+          )
           if (!result.accepted) {
             throw new Error('담당 AI가 중지 요청을 수락하지 않았습니다.')
           }
@@ -201,15 +202,8 @@ export class TeamExecutionService {
     if (this.stopRequests.has(run.id)) {
       return
     }
-    execution.operationId ||= `${Date.now()}-${randomUUID().replaceAll('-', '')}`
-    execution.expectedCompletionToken ||= randomUUID()
-    const markers = teamResultMarkers(execution.expectedCompletionToken)
-    if (!execution.prompt) {
-      execution.prompt = buildTeamExecutionPrompt(run, execution, member)
-    } else if (!execution.prompt.includes(markers.begin)) {
-      execution.prompt += `\n\n최종 답변은 다음 표식 사이에 작성하세요:\n${markers.begin}\n최종 답변\n${markers.end}`
-    }
-    if (Buffer.byteLength(execution.prompt, 'utf8') > 256 * 1024) {
+    const prompt = prepareTeamExecutionPrompt(run, execution, member)
+    if (Buffer.byteLength(prompt, 'utf8') > 256 * 1024) {
       execution.status = 'failed'
       execution.error = '팀 지침과 요청이 너무 깁니다. 내용을 줄인 뒤 다시 시작하세요.'
       return

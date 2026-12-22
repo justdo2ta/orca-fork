@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 import type { OrchestrationPlaybook } from '../../../../shared/orchestration-playbook-types'
-import type { SettingsProject } from './settings-project-list'
+import type { SettingsProject } from './navigation/settings-project-list'
 import { OrchestrationPlaybookScopePanel } from './OrchestrationPlaybookScopePanel'
 
 afterEach(cleanup)
@@ -22,7 +22,7 @@ function saved(index: number, id: string): OrchestrationPlaybook {
 }
 
 const project: SettingsProject = {
-  projectId: 'project-1',
+  selectionKey: 'project-1',
   representativeRepoId: 'repo-1',
   setups: [],
   project: {

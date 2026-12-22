@@ -77,12 +77,12 @@ vi.mock('@/hooks/useOrchestrationPlaybookRuntimeTarget', () => ({
   })
 }))
 
-vi.mock('@/components/confirmation-dialog-context', () => ({
+vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => mocks.confirm
 }))
 
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: { repos: unknown[] }) => unknown) => selector({ repos: [] })
+vi.mock('@/store', async () => ({
+  useAppStore: (await import('zustand')).create(() => ({ repos: [] }))
 }))
 
 vi.mock('sonner', () => ({

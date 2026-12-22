@@ -1,7 +1,7 @@
-import type { ProjectHostSetup } from '../../../shared/project-types'
-import { parseExecutionHostId } from '../../../shared/execution-host'
+import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { AppState } from '@/store/types'
-import { runtimeHostConnectionState } from '@/runtime/runtime-host-connection-state'
+import { runtimeHostConnectionState } from '../../../shared/remote-runtime/host-status/runtime-host-connection-state'
 
 export type AgentResourceSetupUnavailableReason =
   | 'setup-not-ready'

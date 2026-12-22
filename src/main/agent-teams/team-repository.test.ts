@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createAgentTeamDraft } from '../../shared/agent-team-draft'
 import type { AgentTeam, TeamRun } from '../../shared/agent-team-types'
-import { OrchestrationDb } from '../runtime/orchestration/db'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { SCHEMA_VERSION } from '../runtime/orchestration/db/contract-constants'
 import { createTeamTablesSql } from '../runtime/orchestration/db/schema/create-team-tables-sql'
 import Database from '../sqlite/sync-database'
@@ -167,7 +167,12 @@ describe('agent team additive schema', () => {
     const path = join(directory, 'orchestration.db')
     try {
       const initial = new OrchestrationDb(path)
-      const task = initial.createTask({ spec: '기존 작업 유지' })
+      const run = initial.createRun({
+        objective: '기존 실행',
+        coordinatorHandle: 'term_coord',
+        coordinatorPaneKey: 'tab_coord:leaf_coord'
+      })
+      const task = initial.createTask({ runId: run.id, spec: '기존 작업 유지' })
       initial.db.exec('DROP TABLE orchestration_team_runs_v3; DROP TABLE orchestration_teams_v3;')
       initial.close()
 

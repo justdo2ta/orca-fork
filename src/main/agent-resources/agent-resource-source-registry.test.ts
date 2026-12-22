@@ -1,6 +1,6 @@
 import { posix, win32 } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MCP_CONFIG_CANDIDATES } from '../../shared/mcp-config'
+import { MCP_CONFIG_CANDIDATES } from '../../shared/mcp/configuration/mcp-config'
 import { buildAgentResourceSourceRegistry } from './agent-resource-source-registry'
 
 describe('agent resource source registry', () => {

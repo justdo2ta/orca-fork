@@ -6,7 +6,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ConversationSummary } from '../../../../shared/conversation-types'
 
 export type ConversationSessionAction = {
@@ -26,6 +26,7 @@ export function ConversationSessionMenu({
   onAction: (action: ConversationSessionAction) => void
   children: ReactElement
 }): React.JSX.Element {
+  const t = useTranslate()
   const trigger = useRef<HTMLSpanElement>(null)
   const openingDialog = useRef(false)
   const working = session.status === 'working'
@@ -76,7 +77,7 @@ export function ConversationSessionMenu({
       >
         <ContextMenuItem disabled={disabled} onSelect={() => choose('rename')}>
           <Pencil aria-hidden />
-          {translate('conversation.rename', 'Rename')}
+          {t('conversation.rename', 'Rename')}
         </ContextMenuItem>
         <ContextMenuItem
           disabled={disabled || working}
@@ -84,11 +85,11 @@ export function ConversationSessionMenu({
           onSelect={() => choose('delete')}
         >
           <Trash2 aria-hidden />
-          {translate('conversation.delete', 'Delete')}
+          {t('conversation.delete', 'Delete')}
         </ContextMenuItem>
         {working && (
           <p className="max-w-xs px-2 py-1 text-xs text-muted-foreground">
-            {translate(
+            {t(
               'conversation.deleteWorking',
               'Stop the response before deleting this conversation.'
             )}

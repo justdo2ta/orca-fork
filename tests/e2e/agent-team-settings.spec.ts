@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from '@playwright/test'
-import { test, expect } from './helpers/orca-app'
+import { chromium, expect } from '@playwright/test'
+import { test } from './desktop/electron-fixtures/orca-app'
 
 test.use({ orcaAppExtraArgs: ['--remote-debugging-port=0'] })
 

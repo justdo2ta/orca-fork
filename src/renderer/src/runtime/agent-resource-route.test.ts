@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { GlobalSettings } from '../../../shared/global-settings-types'
-import type { Repo } from '../../../shared/repo-types'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 import {
   buildAgentResourceRoute,
   getAgentResourceRepoKey,
@@ -52,7 +52,7 @@ describe('agent resource route', () => {
     const route = buildAgentResourceRoute(state(project), project, 'worktree-1', setup())
 
     expect(route?.context).toMatchObject({
-      settings: { activeRuntimeEnvironmentId: null },
+      target: { kind: 'local' },
       worktreeId: 'worktree-1',
       worktreePath: '/workspace/repo-1',
       expectedExecutionHostId: 'local'
@@ -75,9 +75,12 @@ describe('agent resource route', () => {
       setup({ hostId: 'ssh:ssh-1', executionHostId: 'ssh:ssh-1' })
     )
 
-    expect(runtimeRoute?.context.settings).toEqual({ activeRuntimeEnvironmentId: 'runtime-2' })
+    expect(runtimeRoute?.context.target).toEqual({
+      kind: 'environment',
+      environmentId: 'runtime-2'
+    })
     expect(sshRoute?.context).toMatchObject({
-      settings: { activeRuntimeEnvironmentId: null },
+      target: { kind: 'local' },
       connectionId: 'ssh-1',
       expectedExecutionHostId: 'ssh:ssh-1',
       expectedSshTargetId: 'ssh-1',
@@ -109,7 +112,7 @@ describe('agent resource route', () => {
     )
 
     expect(route?.context).toMatchObject({
-      settings: { activeRuntimeEnvironmentId: 'hub-1' },
+      target: { kind: 'environment', environmentId: 'hub-1' },
       expectedExecutionHostId: 'ssh:ssh-1',
       expectedSshTargetId: 'ssh-1'
     })

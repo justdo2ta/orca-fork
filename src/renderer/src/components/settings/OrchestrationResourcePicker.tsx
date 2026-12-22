@@ -12,10 +12,10 @@ import {
   CommandList
 } from '../ui/command'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsBadge } from './SettingsFormControls'
+import { SettingsBadge } from './form-controls/SettingsFormControls'
 import { listOrchestrationResourcePickerEntries } from '@/runtime/orchestration-playbook-client'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
-import { translate } from '@/i18n/i18n'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   target: RuntimeClientTarget | null
@@ -37,6 +37,7 @@ export function OrchestrationResourcePicker({
   disabled,
   onSelect
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [scope, setScope] = useState<PickerScope>(projectId ? 'project' : 'global')
   const [kind, setKind] = useState<PickerKind>('skill')
@@ -111,16 +112,16 @@ export function OrchestrationResourcePicker({
         onClick={() => setOpen(true)}
       >
         <Search />
-        {translate('auto.components.settings.OrchestrationResourcePicker.open', 'Find resource')}
+        {t('auto.components.settings.OrchestrationResourcePicker.open', 'Find resource')}
       </Button>
       <CommandDialog
         open={open}
         onOpenChange={setOpen}
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationResourcePicker.title',
           'Connect a stage resource'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationResourcePicker.description',
           'Search resources verified by the selected policy host.'
         )}
@@ -131,7 +132,7 @@ export function OrchestrationResourcePicker({
             <SelectTrigger
               size="sm"
               className="w-28"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourcePicker.kindLabel',
                 'Resource kind'
               )}
@@ -140,10 +141,10 @@ export function OrchestrationResourcePicker({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="skill">
-                {translate('auto.components.settings.OrchestrationResourcePicker.skill', 'Skill')}
+                {t('auto.components.settings.OrchestrationResourcePicker.skill', 'Skill')}
               </SelectItem>
               <SelectItem value="mcp">
-                {translate('auto.components.settings.OrchestrationResourcePicker.mcp', 'MCP')}
+                {t('auto.components.settings.OrchestrationResourcePicker.mcp', 'MCP')}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -151,7 +152,7 @@ export function OrchestrationResourcePicker({
             <SelectTrigger
               size="sm"
               className="w-36"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourcePicker.scopeLabel',
                 'Resource scope'
               )}
@@ -161,21 +162,21 @@ export function OrchestrationResourcePicker({
             <SelectContent>
               {projectId ? (
                 <SelectItem value="project">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationResourcePicker.runProject',
                     'Run project'
                   )}
                 </SelectItem>
               ) : null}
               <SelectItem value="global">
-                {translate('auto.components.settings.OrchestrationResourcePicker.global', 'Global')}
+                {t('auto.components.settings.OrchestrationResourcePicker.global', 'Global')}
               </SelectItem>
             </SelectContent>
           </Select>
           {showLoading ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
         </div>
         <CommandInput
-          placeholder={translate(
+          placeholder={t(
             'auto.components.settings.OrchestrationResourcePicker.searchPlaceholder',
             'Search by name, provider, or source…'
           )}
@@ -185,7 +186,7 @@ export function OrchestrationResourcePicker({
             <p className="p-4 text-sm text-muted-foreground">{message}</p>
           ) : showLoading ? (
             <p className="p-4 text-sm text-muted-foreground">
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationResourcePicker.loading',
                 'Checking resources on this host…'
               )}
@@ -193,7 +194,7 @@ export function OrchestrationResourcePicker({
           ) : null}
           {!loading && !message ? (
             <CommandEmpty>
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationResourcePicker.empty',
                 'No matching resources were found on this host.'
               )}

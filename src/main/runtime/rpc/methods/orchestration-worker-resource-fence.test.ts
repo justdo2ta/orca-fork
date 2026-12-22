@@ -6,7 +6,7 @@ import type {
 } from '../../../../shared/orchestration-playbook-types'
 import type { OrchestrationRunResourceSnapshot } from '../../../../shared/orchestration-run-resource-snapshot'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import type { OrchestrationDb } from '../../orchestration/db'
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { fenceWorkerResources } from './orchestration-worker-resource-fence'
 
 const { inspectRunResourcesMock } = vi.hoisted(() => ({ inspectRunResourcesMock: vi.fn() }))

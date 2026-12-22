@@ -1,11 +1,11 @@
-import { getExecutionHostLabel } from '../../../../shared/execution-host'
-import type { ProjectHostSetup } from '../../../../shared/project-types'
+import { getExecutionHostLabel } from '../../../../shared/execution-host/execution-host'
+import type { ProjectHostSetup } from '../../../../shared/project/project-types'
 import type { AgentResourceSetupAvailability } from '@/lib/agent-resource-setup-availability'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { getAgentResourceUnavailableReasonLabel } from './agent-resource-availability-label'
-import type { SettingsProject } from './settings-project-list'
+import type { SettingsProject } from './navigation/settings-project-list'
 
 type Props = {
   projects: readonly SettingsProject[]
@@ -30,11 +30,12 @@ export function AgentResourceProjectControls({
   onProjectChange,
   onSetupChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="grid gap-4 rounded-lg border border-border/70 bg-muted/10 p-4 md:grid-cols-2">
       <div className="space-y-1.5">
         <Label htmlFor="agent-resources-project">
-          {translate('auto.components.settings.AgentResourcesPane.project', 'Project')}
+          {t('auto.components.settings.AgentResourcesPane.project', 'Project')}
         </Label>
         <Select value={selectedProjectId} disabled={disabled} onValueChange={onProjectChange}>
           <SelectTrigger id="agent-resources-project">
@@ -42,7 +43,7 @@ export function AgentResourceProjectControls({
           </SelectTrigger>
           <SelectContent>
             {projects.map((project) => (
-              <SelectItem key={project.projectId} value={project.projectId}>
+              <SelectItem key={project.selectionKey} value={project.selectionKey}>
                 {project.project.displayName}
               </SelectItem>
             ))}
@@ -50,14 +51,14 @@ export function AgentResourceProjectControls({
         </Select>
         {selectedProject ? (
           <p className="break-all font-mono text-[11px] text-muted-foreground">
-            {selectedProject.projectId}
+            {selectedProject.selectionKey}
           </p>
         ) : null}
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="agent-resources-host">
-          {translate('auto.components.settings.AgentResourcesPane.host', 'Project host')}
+          {t('auto.components.settings.AgentResourcesPane.host', 'Project host')}
         </Label>
         <Select
           value={selectedSetup?.id ?? ''}
@@ -71,7 +72,7 @@ export function AgentResourceProjectControls({
         >
           <SelectTrigger id="agent-resources-host">
             <SelectValue
-              placeholder={translate(
+              placeholder={t(
                 'auto.components.settings.AgentResourcesPane.noHost',
                 'No configured host'
               )}
@@ -85,7 +86,7 @@ export function AgentResourceProjectControls({
                 availability && !availability.available
                   ? getAgentResourceUnavailableReasonLabel(availability.reason)
                   : !setup.repoId.trim()
-                    ? translate(
+                    ? t(
                         'auto.components.settings.AgentResourcesPane.setupNotReady',
                         'Setup is not ready.'
                       )
@@ -101,7 +102,7 @@ export function AgentResourceProjectControls({
         </Select>
         <p className="break-all font-mono text-[11px] text-muted-foreground">
           {repoPath ??
-            translate(
+            t(
               'auto.components.settings.AgentResourcesPane.hostUnavailable',
               'Set up this project on a ready host to inspect files.'
             )}

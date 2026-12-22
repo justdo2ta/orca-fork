@@ -1,6 +1,7 @@
-import CommentMarkdown from '@/components/sidebar/CommentMarkdown'
-import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
+import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
+import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { cn } from '@/lib/class-names'
 import type { ConversationSession } from '../../../../shared/conversation-types'
 
 export function ConversationMessage({
@@ -10,11 +11,12 @@ export function ConversationMessage({
   message: ConversationSession['messages'][number]
   agentLabel: string
 }): React.JSX.Element | null {
+  const t = useTranslate()
   if (!message.text) {
     return null
   }
   const isUser = message.role === 'user'
-  const author = isUser ? translate('conversation.you', 'You') : agentLabel
+  const author = isUser ? t('conversation.you', 'You') : agentLabel
 
   return (
     <article
@@ -40,8 +42,8 @@ export function ConversationMessage({
               variant="document"
               onLinkClick={(event, href) => {
                 event.preventDefault()
-                if (href && /^https?:\/\//i.test(href)) {
-                  void window.api.shell.openUrl(href)
+                if (href) {
+                  openAppHttpLink(href, { event })
                 }
               }}
             />

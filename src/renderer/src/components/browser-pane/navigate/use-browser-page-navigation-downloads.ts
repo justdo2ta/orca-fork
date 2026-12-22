@@ -1,3 +1,4 @@
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import {
   useCallback,
   useEffect,
@@ -10,18 +11,14 @@ import {
   type SetStateAction
 } from 'react'
 import { translate } from '@/i18n/i18n'
-import { getWorkspaceFileBrowserOpenTarget } from '@/lib/file-preview'
+import { convertBrowserPageToWorkspaceDoc } from '@/lib/browser/documents/file-preview-page-conversion'
+import { routeWorkspaceDocAddressSubmission } from './workspace-doc-address-submission'
 import {
-  getWorkspaceFileDragRejectionMessage,
-  readWorkspaceFileDragPaths,
-  WORKSPACE_FILE_PATH_MIME
-} from '@/lib/workspace-file-drag'
-import { useAppStore } from '@/store'
-import {
-  normalizeBrowserNavigationUrl,
-  redactKagiSessionToken
-} from '../../../../../shared/browser-url'
-import type { BrowserLoadError } from '../../../../../shared/browser-workspace-types'
+  acceptBrowserPageWorkspaceFileDragOver,
+  resolveBrowserPageWorkspaceFileDrop
+} from './browser-page-workspace-file-drop'
+import type { BrowserLoadError } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import { resolveBrowserAddressBarSubmission } from './browser-address-bar-navigation'
 import { navigateBrowserPageToUrl } from './navigate-browser-page-url'
 import type { BrowserDownloadState } from './browser-download-progress'
 import { toDisplayUrl } from '../describe-page/browser-page-url-display'
@@ -38,7 +35,6 @@ export function useBrowserPageNavigationDownloads({
   webviewRef,
   activeLoadFailureRef,
   lastKnownWebviewUrlRef,
-  trackNextLoadingEventRef,
   recoveryNavigationValidationRef,
   onSetUrlRef,
   onUpdatePageStateRef,
@@ -54,13 +50,12 @@ export function useBrowserPageNavigationDownloads({
   webviewRef: MutableRefObject<Electron.WebviewTag | null>
   activeLoadFailureRef: MutableRefObject<BrowserLoadError | null>
   lastKnownWebviewUrlRef: MutableRefObject<string | null>
-  trackNextLoadingEventRef: MutableRefObject<boolean>
   recoveryNavigationValidationRef: MutableRefObject<BrowserPageRecoveryNavigationValidation | null>
   onSetUrlRef: MutableRefObject<BrowserPageUrlSetter>
   onUpdatePageStateRef: MutableRefObject<(tabId: string, updates: BrowserTabPageState) => void>
   keepAddressBarFocusRef: MutableRefObject<boolean>
   focusWebviewNow: () => boolean
-  setResourceNotice: Dispatch<SetStateAction<string | null>>
+  setResourceNotice: (notice: string | null) => void
   addressBarValueRef: MutableRefObject<string>
   addressBarInputRef: MutableRefObject<HTMLInputElement | null>
   browserTabUrl: string
@@ -104,7 +99,6 @@ export function useBrowserPageNavigationDownloads({
         worktreeId,
         activeLoadFailureRef,
         lastKnownWebviewUrlRef,
-        trackNextLoadingEventRef,
         recoveryNavigationValidationRef,
         webviewRef,
         onSetUrlRef,
@@ -123,7 +117,6 @@ export function useBrowserPageNavigationDownloads({
       onUpdatePageStateRef,
       recoveryNavigationValidationRef,
       setResourceNotice,
-      trackNextLoadingEventRef,
       webviewRef,
       worktreeId
     ]
@@ -131,88 +124,46 @@ export function useBrowserPageNavigationDownloads({
 
   const submitAddressBar = (): void => {
     keepAddressBarFocusRef.current = false
-    const searchEngine = useAppStore.getState().browserDefaultSearchEngine
-    const kagiSessionLink = useAppStore.getState().browserKagiSessionLink
-    const nextUrl = normalizeBrowserNavigationUrl(addressBarValue, searchEngine, {
-      kagiSessionLink
+    const consumedAsWorkspaceDoc = routeWorkspaceDocAddressSubmission({
+      worktreeId,
+      pageId: browserTabId,
+      value: addressBarValue,
+      onLoadError: (loadError) => onUpdatePageStateRef.current(browserTabId, { loadError })
     })
-    if (!nextUrl) {
-      onUpdatePageStateRef.current(browserTabId, {
-        loadError: {
-          code: 0,
-          description: translate(
-            'auto.components.browser.pane.BrowserPane.87eb75f7d2',
-            'Enter a valid http(s) or localhost URL.'
-          ),
-          // Why: redact a possible Kagi session token before persisting into loadError.
-          validatedUrl: redactKagiSessionToken(addressBarValue.trim()) || 'about:blank'
-        }
-      })
+    if (consumedAsWorkspaceDoc) {
       return
     }
-    navigateToUrl(nextUrl)
+    const submission = resolveBrowserAddressBarSubmission(addressBarValue, {
+      allowExtensionPages: true
+    })
+    if (submission.status === 'invalid') {
+      onUpdatePageStateRef.current(browserTabId, { loadError: submission.loadError })
+      return
+    }
+    navigateToUrl(submission.url)
   }
 
   const handleInternalFileDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
-    if (!event.dataTransfer.types.includes(WORKSPACE_FILE_PATH_MIME)) {
-      return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    event.dataTransfer.dropEffect = 'copy'
+    acceptBrowserPageWorkspaceFileDragOver(event)
   }, [])
 
   const handleInternalFileDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!event.dataTransfer.types.includes(WORKSPACE_FILE_PATH_MIME)) {
-        return
+      const drop = resolveBrowserPageWorkspaceFileDrop(event, {
+        worktreeId,
+        // The container stays laid out when a load failure hides the guest.
+        pageRect: webviewRef.current?.parentElement?.getBoundingClientRect() ?? null,
+        allowFileUrl: true
+      })
+      if (drop?.kind === 'notice') {
+        setResourceNotice(drop.message)
+      } else if (drop?.kind === 'navigate') {
+        navigateToUrl(drop.url)
+      } else if (drop?.kind === 'workspace-doc') {
+        convertBrowserPageToWorkspaceDoc(browserTabId, drop.docLocation)
       }
-      event.preventDefault()
-      event.stopPropagation()
-
-      // Why: a browser opens one URL, so reject multi-path drags rather than silently opening the lead file.
-      const dragPaths = readWorkspaceFileDragPaths(event.dataTransfer, { maxPaths: 1 })
-      if (dragPaths.status === 'rejected') {
-        setResourceNotice(getWorkspaceFileDragRejectionMessage(dragPaths.reason))
-        return
-      }
-      const filePath = dragPaths.paths[0]
-      if (!filePath) {
-        return
-      }
-
-      const target = getWorkspaceFileBrowserOpenTarget({ filePath, worktreeId })
-      if (target.status === 'unsupported') {
-        setResourceNotice(target.message)
-        return
-      }
-
-      const webview = webviewRef.current
-      const rect = webview?.getBoundingClientRect()
-      if (!webview || !rect) {
-        setResourceNotice(
-          translate(
-            'auto.components.browser.pane.navigate.use.browser.page.navigation.downloads.8683b84b9e',
-            'Browser page is not ready for file drops.'
-          )
-        )
-        return
-      }
-      const pageX = event.clientX - rect.left
-      const pageY = event.clientY - rect.top
-      if (pageX < 0 || pageY < 0 || pageX > rect.width || pageY > rect.height) {
-        setResourceNotice(
-          translate(
-            'auto.components.browser.pane.navigate.use.browser.page.navigation.downloads.22272f2784',
-            'Drop files over the browser page, not the toolbar.'
-          )
-        )
-        return
-      }
-
-      navigateToUrl(target.url)
     },
-    [navigateToUrl, setResourceNotice, webviewRef, worktreeId]
+    [browserTabId, navigateToUrl, setResourceNotice, webviewRef, worktreeId]
   )
 
   useLayoutEffect(() => {
@@ -240,7 +191,7 @@ export function useBrowserPageNavigationDownloads({
         )
         return
       }
-      const opened = await window.api.shell.openFilePath(download.savePath)
+      const opened = await window.api.shell.openFilePath(download.savePath, LOCAL_EXECUTION_HOST_ID)
       if (!opened) {
         setResourceNotice(
           translate(
@@ -264,7 +215,10 @@ export function useBrowserPageNavigationDownloads({
         )
         return
       }
-      const result = await window.api.shell.openInFileManager(download.savePath)
+      const result = await window.api.shell.openInFileManager(
+        download.savePath,
+        LOCAL_EXECUTION_HOST_ID
+      )
       if (!result.ok) {
         setResourceNotice(
           translate(

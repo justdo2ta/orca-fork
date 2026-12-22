@@ -1,6 +1,6 @@
 import type { TeamExecution, TeamMember } from '../../shared/agent-team-types'
-import type { NativeChatMessage } from '../../shared/native-chat-types'
-import type { ExactWorkerProviderSession } from '../../shared/orchestration-worker-output'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
+import type { ExactWorkerProviderSession } from '../../shared/orchestration/workers/orchestration-worker-output'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
 import {

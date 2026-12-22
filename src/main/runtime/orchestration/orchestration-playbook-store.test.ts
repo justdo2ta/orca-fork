@@ -6,7 +6,7 @@ import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../shared/orchestration-
 import type { OrchestrationPlaybookPolicy } from '../../../shared/orchestration-playbook-types'
 import { validateOrchestrationPlaybookPolicy } from '../../../shared/orchestration-playbook-validation'
 import Database from '../../sqlite/sync-database'
-import { OrchestrationDb } from './db'
+import { OrchestrationDb } from './db/orchestration-db'
 import { SCHEMA_VERSION } from './db/contract-constants'
 
 const temporaryDirectories: string[] = []

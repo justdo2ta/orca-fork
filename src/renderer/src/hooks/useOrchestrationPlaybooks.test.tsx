@@ -8,7 +8,7 @@ import type {
   OrchestrationPlaybookCatalog,
   OrchestrationPlaybookPreview
 } from '@/runtime/orchestration-playbook-client'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 const mocks = vi.hoisted(() => ({
   activate: vi.fn(),

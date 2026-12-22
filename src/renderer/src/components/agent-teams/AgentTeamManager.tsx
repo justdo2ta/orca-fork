@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useOrchestrationPlaybookRuntimeTarget } from '@/hooks/useOrchestrationPlaybookRuntimeTarget'
 import { useAgentTeams, agentTeamTargetKey, AGENT_TEAMS_CHANGED_EVENT } from '@/hooks/useAgentTeams'
 import { readTeamEditorSession, saveTeamEditorSession } from './team-editor-session-cache'
@@ -62,7 +62,7 @@ function TeamManagerContent({
   const cacheKey = agentTeamTargetKey(target)
   const cached = readTeamEditorSession(cacheKey)
   const controller = useAgentTeams(target)
-  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const [draft, setDraft] = useState<AgentTeamDraft | null>(cached?.draft ?? null)
   const [selected, setSelected] = useState<AgentTeam | null>(cached?.selected ?? null)
   const [ready, setReady] = useState(cached?.ready ?? false)

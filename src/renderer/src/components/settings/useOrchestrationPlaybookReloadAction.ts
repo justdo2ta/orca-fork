@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { toast } from 'sonner'
-import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { OrchestrationPlaybooksController } from '@/hooks/useOrchestrationPlaybooks'
 import { reportOrchestrationPlaybookActionFailure } from './orchestration-playbook-action-error'
 import {
@@ -8,7 +8,7 @@ import {
   type SavedOrchestrationPlaybook,
   type OrchestrationPlaybookDraft
 } from './orchestration-playbook-draft'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Args = {
   controller: OrchestrationPlaybooksController
@@ -25,6 +25,7 @@ export function useOrchestrationPlaybookReloadAction({
   setSelectedId,
   setDraft
 }: Args): () => void {
+  const t = useTranslate()
   const confirm = useConfirmationDialog()
   return () => {
     if (!selected) {
@@ -41,7 +42,7 @@ export function useOrchestrationPlaybookReloadAction({
       const latest = candidates.find((playbook) => playbook.id === playbookId)
       if (!latest) {
         throw new Error(
-          translate(
+          t(
             'auto.components.settings.OrchestrationPlaybookManager.reloadMissing',
             'The saved playbook no longer exists on this host.'
           )
@@ -50,7 +51,7 @@ export function useOrchestrationPlaybookReloadAction({
       setSelectedId(latest.id)
       setDraft(createPlaybookDraft(latest))
       toast.success(
-        translate(
+        t(
           'auto.components.settings.OrchestrationPlaybookManager.reloadSuccess',
           'Latest saved revision loaded.'
         )
@@ -61,15 +62,15 @@ export function useOrchestrationPlaybookReloadAction({
       return
     }
     void confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.OrchestrationPlaybookManager.reloadTitle',
         'Reload the saved version?'
       ),
-      description: translate(
+      description: t(
         'auto.components.settings.OrchestrationPlaybookManager.reloadDescription',
         'This discards your unsaved changes and fetches the latest revision from the selected host.'
       ),
-      confirmLabel: translate(
+      confirmLabel: t(
         'auto.components.settings.OrchestrationPlaybookManager.reloadConfirm',
         'Discard and reload'
       ),

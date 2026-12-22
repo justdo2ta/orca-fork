@@ -2,10 +2,10 @@ import {
   AgentResourceInventorySchema,
   type AgentResourceInventory
 } from '../../shared/agent-resource-inventory'
-import type { Repo } from '../../shared/repo-types'
-import type { ExecutionHostId } from '../../shared/execution-host'
-import { discoverSkills } from '../skills/discovery'
-import type { SkillProviderRootOverrides } from '../skills/skill-provider-destinations'
+import type { Repo } from '../../shared/repository/repo-types'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
+import { discoverSkills } from '../skills/discovery/skill-native-discovery'
+import type { SkillProviderRootOverrides } from '../skills/providers/skill-provider-destinations'
 import { readAgentResourceContentForInspection } from './agent-resource-content-hash'
 import { buildMcpResourcePickerInventory } from './orchestration-mcp-resource-inventory'
 import {

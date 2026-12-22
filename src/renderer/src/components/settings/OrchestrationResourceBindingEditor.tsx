@@ -6,8 +6,8 @@ import { Label } from '../ui/label'
 import { Switch } from '../ui/switch'
 import { OrchestrationResourceBindingFields } from './OrchestrationResourceBindingFields'
 import { OrchestrationResourceInputs } from './OrchestrationResourceInputs'
-import { SettingsBadge } from './SettingsFormControls'
-import { translate } from '@/i18n/i18n'
+import { SettingsBadge } from './form-controls/SettingsFormControls'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   binding: StageResourceBinding
@@ -22,18 +22,19 @@ export function OrchestrationResourceBindingEditor({
   onChange,
   onRemove
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <article className="space-y-3 rounded-lg border border-border/70 bg-background/50 p-3">
       <div className="flex items-center gap-2">
         <SettingsBadge tone="neutral">
           {binding.kind === 'skill'
-            ? translate('auto.components.settings.OrchestrationStageResources.skill', 'Skill')
-            : translate('auto.components.settings.OrchestrationStageResources.mcp', 'MCP')}
+            ? t('auto.components.settings.OrchestrationStageResources.skill', 'Skill')
+            : t('auto.components.settings.OrchestrationStageResources.mcp', 'MCP')}
         </SettingsBadge>
         <Input
           value={binding.id}
           className="max-w-48"
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.OrchestrationResourceBindingEditor.idNumber',
             'Resource binding {{number}} ID',
             { number: index + 1 }
@@ -45,7 +46,7 @@ export function OrchestrationResourceBindingEditor({
           type="button"
           size="icon-sm"
           variant="ghost"
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.OrchestrationResourceBindingEditor.removeNumber',
             'Remove resource binding {{number}}',
             { number: index + 1 }
@@ -59,13 +60,13 @@ export function OrchestrationResourceBindingEditor({
       <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 p-2">
         <div>
           <Label htmlFor={`resource-required-${binding.id}`}>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.required',
               'Required resource'
             )}
           </Label>
           <p className="text-[11px] text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.requiredDescription',
               'Missing or invalid resources block Run creation.'
             )}

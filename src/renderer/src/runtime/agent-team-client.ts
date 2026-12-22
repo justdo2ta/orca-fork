@@ -10,12 +10,11 @@ import {
   type TeamRun,
   type TeamSaveInput
 } from '../../../shared/agent-team-types'
-import type { RuntimeStatus } from '../../../shared/runtime-types'
-import {
-  callRuntimeRpc,
-  runtimeEnvironmentSupportsCapability,
-  type RuntimeClientTarget
-} from './runtime-rpc-client'
+import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { callOrchestrationWrite } from './orchestration-write-call'
+import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 export async function supportsAgentTeams(target: RuntimeClientTarget): Promise<boolean> {
   if (target.kind === 'environment') {
@@ -35,15 +34,20 @@ export async function saveAgentTeam(
   target: RuntimeClientTarget,
   input: TeamSaveInput
 ): Promise<AgentTeam> {
-  return (await callRuntimeRpc<{ team: AgentTeam }>(target, 'agentOrchestration.teamSaveV3', input))
-    .team
+  return (
+    await callOrchestrationWrite<{ team: AgentTeam }>(
+      target,
+      'agentOrchestration.teamSaveV3',
+      input
+    )
+  ).team
 }
 
 export const deleteAgentTeam = (
   target: RuntimeClientTarget,
   team: AgentTeam
 ): Promise<{ deleted: boolean }> =>
-  callRuntimeRpc(target, 'agentOrchestration.teamDeleteV3', {
+  callOrchestrationWrite(target, 'agentOrchestration.teamDeleteV3', {
     id: team.id,
     expectedRevision: team.revision
   })
@@ -57,8 +61,9 @@ export async function startAgentTeam(
   target: RuntimeClientTarget,
   input: TeamInvocation & { teamId: string; requestKey: string }
 ): Promise<TeamRun> {
-  return (await callRuntimeRpc<{ run: TeamRun }>(target, 'agentOrchestration.teamStartV3', input))
-    .run
+  return (
+    await callOrchestrationWrite<{ run: TeamRun }>(target, 'agentOrchestration.teamStartV3', input)
+  ).run
 }
 
 export async function listAgentTeamRuns(
@@ -83,8 +88,9 @@ export function showAgentTeamRecommendation(
 }
 
 export async function stopAgentTeamRun(target: RuntimeClientTarget, id: string): Promise<TeamRun> {
-  return (await callRuntimeRpc<{ run: TeamRun }>(target, 'agentOrchestration.teamStopV3', { id }))
-    .run
+  return (
+    await callOrchestrationWrite<{ run: TeamRun }>(target, 'agentOrchestration.teamStopV3', { id })
+  ).run
 }
 
 export async function followupAgentTeamRun(
@@ -92,7 +98,11 @@ export async function followupAgentTeamRun(
   input: { id: string; memberId: string; input: string; requestKey: string }
 ): Promise<TeamRun> {
   return (
-    await callRuntimeRpc<{ run: TeamRun }>(target, 'agentOrchestration.teamFollowupV3', input)
+    await callOrchestrationWrite<{ run: TeamRun }>(
+      target,
+      'agentOrchestration.teamFollowupV3',
+      input
+    )
   ).run
 }
 
@@ -109,7 +119,11 @@ export async function recommendAgentTeam(
   }
 ): Promise<TeamRun> {
   return (
-    await callRuntimeRpc<{ run: TeamRun }>(target, 'agentOrchestration.teamRecommendV3', input)
+    await callOrchestrationWrite<{ run: TeamRun }>(
+      target,
+      'agentOrchestration.teamRecommendV3',
+      input
+    )
   ).run
 }
 
@@ -117,6 +131,9 @@ export async function resumeAgentTeamRun(
   target: RuntimeClientTarget,
   id: string
 ): Promise<TeamRun> {
-  return (await callRuntimeRpc<{ run: TeamRun }>(target, 'agentOrchestration.teamResumeV3', { id }))
-    .run
+  return (
+    await callOrchestrationWrite<{ run: TeamRun }>(target, 'agentOrchestration.teamResumeV3', {
+      id
+    })
+  ).run
 }

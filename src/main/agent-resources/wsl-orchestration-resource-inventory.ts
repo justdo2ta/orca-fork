@@ -8,8 +8,8 @@ import type {
   OrchestrationPlaybookScope
 } from '../../shared/orchestration-playbook-types'
 import type { OrchestrationResourceResolutionContext } from '../../shared/orchestration-resource-selector-resolution'
-import { discoverSkillsInWsl } from '../skills/skill-discovery-wsl'
-import type { SkillProviderRootOverrides } from '../skills/skill-provider-destinations'
+import { discoverSkillsInWsl } from '../skills/discovery/skill-discovery-wsl'
+import type { SkillProviderRootOverrides } from '../skills/providers/skill-provider-destinations'
 import type { AgentResourceContentObservation } from './agent-resource-content-hash'
 import { toWslAgentResourceExecutionHostId } from './agent-resource-source-registry'
 import { buildMcpResourceInventory } from './orchestration-mcp-resource-inventory'

@@ -18,7 +18,7 @@ import {
   type OrchestrationPlaybookPreview,
   type OrchestrationPlaybookSaveInput
 } from '@/runtime/orchestration-playbook-client'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   EffectiveOrchestrationPlaybookAny,
   OrchestrationPlaybook,

@@ -1,9 +1,9 @@
-import type { HostedReviewProvider } from '../../shared/hosted-review'
-import type { PullRequestLinkedIssue } from '../../shared/pull-request-generation'
-import { isLinkedIssueNumber } from '../../shared/source-control-ai-action-variables'
+import type { HostedReviewProvider } from '../../shared/source-control/hosted-review/hosted-review-contracts'
+import type { PullRequestLinkedIssue } from '../../shared/source-control/ai/generation/pull-request-generation'
+import { isLinkedIssueNumber } from '../../shared/source-control/ai/recipes/source-control-ai-action-variables'
 import type { WorkspaceLinkedItem } from '../../shared/worktree/types'
-import { getIssue as getGitHubIssue } from '../github/issues'
-import { getIssue as getGitLabIssue } from '../gitlab/issues'
+import type { GitRuntimeOptions } from '../git/command-runner/git-runtime-options'
+import { getIssue as getGitHubIssue } from '../github/issues/issues'
 
 export type PullRequestLinkedIssueMeta = {
   linkedIssue?: number | null
@@ -11,7 +11,7 @@ export type PullRequestLinkedIssueMeta = {
   linkedWorkItem?: WorkspaceLinkedItem | null
 }
 
-type LocalGitOptions = { wslDistro?: string }
+type LocalGitOptions = Pick<GitRuntimeOptions, 'wslDistro' | 'admissionTier'>
 
 function inferIssueProvider(
   meta: PullRequestLinkedIssueMeta,
@@ -68,7 +68,9 @@ export async function loadPullRequestLinkedIssue(args: {
   const issue =
     provider === 'github'
       ? await getGitHubIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
-      : await getGitLabIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
+      : await (
+          await import('../gitlab/issues/gitlab-issue-queries')
+        ).getIssue(args.repoPath, number, args.connectionId, args.localGitOptions)
 
   return {
     provider,

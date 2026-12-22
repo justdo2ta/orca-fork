@@ -3,7 +3,7 @@ import { Loader2, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useConversationContext } from './ConversationProvider'
 import { ConversationSessionActionDialog } from './ConversationSessionActionDialog'
 import type { ConversationSessionAction } from './ConversationSessionMenu'
@@ -15,6 +15,7 @@ export function ConversationSessionList({
 }: {
   visible?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   useTranslation()
   const { chat, historyView, openConversation, newConversation } = useConversationContext()
   const [action, setAction] = useState<ConversationSessionAction | null>(null)
@@ -36,20 +37,20 @@ export function ConversationSessionList({
   const matching = filterConversationHistory(
     chat.history,
     query,
-    translate('conversation.general', 'General')
+    t('conversation.general', 'General')
   )
   const groups = query.trim()
     ? [{ key: 'search', sessions: matching }]
-    : groupConversationHistory(matching, new Date())
+    : groupConversationHistory(matching)
   const labels: Record<string, string> = {
-    today: translate('conversation.historyToday', 'Today'),
-    yesterday: translate('conversation.historyYesterday', 'Yesterday'),
-    week: translate('conversation.historyWeek', 'Last 7 days'),
-    earlier: translate('conversation.historyEarlier', 'Earlier')
+    today: t('conversation.historyToday', 'Today'),
+    yesterday: t('conversation.historyYesterday', 'Yesterday'),
+    week: t('conversation.historyWeek', 'Last 7 days'),
+    earlier: t('conversation.historyEarlier', 'Earlier')
   }
   return (
     <section
-      aria-label={translate('conversation.history', 'Recent conversations')}
+      aria-label={t('conversation.history', 'Recent conversations')}
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="flex shrink-0 flex-col gap-2 px-2 py-2">
@@ -62,7 +63,7 @@ export function ConversationSessionList({
           className="justify-start border-worktree-sidebar-border bg-worktree-sidebar text-worktree-sidebar-foreground hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground dark:border-worktree-sidebar-border dark:bg-worktree-sidebar dark:hover:bg-worktree-sidebar-accent"
         >
           <Plus aria-hidden className="size-4" />
-          {translate('conversation.new', 'New chat')}
+          {t('conversation.new', 'New chat')}
         </Button>
         <div className="relative">
           <Search
@@ -73,26 +74,20 @@ export function ConversationSessionList({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label={translate(
-              'conversation.searchHistory',
-              'Search conversation titles or projects'
-            )}
-            placeholder={translate(
-              'conversation.searchHistoryPlaceholder',
-              'Search conversations…'
-            )}
+            aria-label={t('conversation.searchHistory', 'Search conversation titles or projects')}
+            placeholder={t('conversation.searchHistoryPlaceholder', 'Search conversations…')}
             className="h-8 border-worktree-sidebar-border pl-7 text-xs text-worktree-sidebar-foreground placeholder:text-worktree-sidebar-foreground/50 focus-visible:border-worktree-sidebar-ring focus-visible:ring-worktree-sidebar-ring/50 dark:bg-transparent"
           />
         </div>
       </div>
       {chat.historyError && (
         <div role="alert" className="px-3 py-2 text-xs text-worktree-sidebar-foreground">
-          <p>{translate('conversation.historyLoadFailed', 'Could not load conversations.')}</p>
+          <p>{t('conversation.historyLoadFailed', 'Could not load conversations.')}</p>
           <p className="mt-1 break-words text-worktree-sidebar-foreground/60">
             {chat.historyError}
           </p>
           <Button type="button" variant="ghost" size="sm" onClick={() => void chat.reload()}>
-            {translate('conversation.historyRefresh', 'Refresh list')}
+            {t('conversation.historyRefresh', 'Refresh list')}
           </Button>
         </div>
       )}
@@ -112,18 +107,18 @@ export function ConversationSessionList({
             className="flex items-center gap-2 px-1 py-3 text-xs text-worktree-sidebar-foreground/60"
           >
             <Loader2 aria-hidden className="size-3 animate-spin" />
-            {translate('conversation.historyLoading', 'Loading conversations…')}
+            {t('conversation.historyLoading', 'Loading conversations…')}
           </p>
         ) : matching.length === 0 && !chat.historyError ? (
           <div className="px-1 py-3 text-xs text-worktree-sidebar-foreground/60">
             <p>
               {query.trim()
-                ? translate('conversation.historyNoMatches', 'No matching conversations.')
-                : translate('conversation.historyEmpty', 'No conversations yet.')}
+                ? t('conversation.historyNoMatches', 'No matching conversations.')
+                : t('conversation.historyEmpty', 'No conversations yet.')}
             </p>
             {query.trim() && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setQuery('')}>
-                {translate('conversation.historyClearSearch', 'Clear search')}
+                {t('conversation.historyClearSearch', 'Clear search')}
               </Button>
             )}
           </div>

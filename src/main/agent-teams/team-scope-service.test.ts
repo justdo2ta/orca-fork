@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createAgentTeamDraft } from '../../shared/agent-team-draft'
 import type { TeamBinding } from '../../shared/agent-team-types'
-import type { FolderWorkspace } from '../../shared/folder-workspace-types'
-import { folderWorkspaceToWorktree } from '../../shared/folder-workspace-worktree'
-import { folderWorkspaceKey } from '../../shared/workspace-scope'
-import { makePaneKey } from '../../shared/stable-pane-id'
+import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
+import { folderWorkspaceToWorktree } from '../../shared/folder-workspaces/folder-workspace-worktree'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { makePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
   buildTeamCatalogContext,

@@ -1,20 +1,21 @@
-import { getRepoExecutionHostId, toSshExecutionHostId } from '../../../../shared/execution-host'
+import {
+  getRepoExecutionHostId,
+  getRepoRoutingConnectionId,
+  toSshExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 import type {
   EffectiveOrchestrationPlaybookV2,
   OrchestrationPlaybookPolicyV2,
   OrchestrationPlaybookScope
 } from '../../../../shared/orchestration-playbook-types'
 import { buildOrchestrationResourcePreflight } from '../../../../shared/orchestration-resource-preflight'
-import { parseWslUncPath } from '../../../../shared/wsl-paths'
+import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import { toWslAgentResourceExecutionHostId } from '../../../agent-resources/agent-resource-source-registry'
 import { buildNativeOrchestrationResourceInventory } from '../../../agent-resources/native-orchestration-resource-inventory'
-import {
-  buildSshOrchestrationResourceInventory,
-  isSshResourcePreflightCapabilityError
-} from '../../../agent-resources/ssh-orchestration-resource-inventory'
 import { buildWslOrchestrationResourceInventory } from '../../../agent-resources/wsl-orchestration-resource-inventory'
 import { buildOrchestrationProjectIdByRepoId } from '../../../agent-resources/orchestration-resource-project-registration'
-import { getWslHomeAsync, toLinuxPath } from '../../../wsl'
+import { getWslHomeAsync } from '../../../wsl/discovery/wsl-home-probe'
+import { toLinuxPath } from '../../../../shared/file-access/wsl-paths'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 
@@ -76,24 +77,17 @@ export async function inspectRunResources(
       'Fixed-host resource bindings require host-owned preflight support.'
     )
   }
-  const terminalContext = runtime.resolveTerminalContext(params.from)
-  const dispatchAuthority = runtime.getOrchestrationDispatchAuthority(params.from)
-  const authorityConnectionId =
-    dispatchAuthority?.hostScope.kind === 'ssh' ? dispatchAuthority.hostScope.targetId : null
-  if (
-    terminalContext?.connectionId &&
-    authorityConnectionId &&
-    terminalContext.connectionId !== authorityConnectionId
-  ) {
+  const authority = runtime.getOrchestrationDispatchAuthority(params.from)
+  // 실행 호스트를 모르면 로컬로 가정하지 않는다.
+  if (!authority) {
     throw unverifiablePreflightError()
   }
-  const sshConnectionId = authorityConnectionId ?? terminalContext?.connectionId ?? null
-  const projectRuntime = runtime.resolveProjectRuntimeForWorktree(terminalContext?.worktreeId)
+  const { hostScope } = authority
+  const projectRuntime = runtime.resolveProjectRuntimeForWorktree(authority.worktreeId)
   if (projectRuntime?.status === 'repair-required') {
     throw unverifiablePreflightError()
   }
-  const authorityDistro =
-    dispatchAuthority?.hostScope.kind === 'wsl' ? dispatchAuthority.hostScope.distro : null
+  const authorityDistro = hostScope.kind === 'wsl' ? hostScope.distro : null
   const projectDistro =
     projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl'
       ? projectRuntime.runtime.distro
@@ -105,43 +99,45 @@ export async function inspectRunResources(
   ) {
     throw unverifiablePreflightError()
   }
-  const distro = sshConnectionId ? null : (authorityDistro ?? projectDistro)
-  const executionHostId = sshConnectionId
-    ? toSshExecutionHostId(sshConnectionId)
-    : distro
-      ? toWslAgentResourceExecutionHostId(distro)
-      : 'local'
+  const distro = hostScope.kind === 'ssh' ? null : (authorityDistro ?? projectDistro)
+  const executionHostId =
+    hostScope.kind === 'ssh'
+      ? toSshExecutionHostId(hostScope.targetId)
+      : distro
+        ? toWslAgentResourceExecutionHostId(distro)
+        : 'local'
   if (params.expectedExecutionHostId && params.expectedExecutionHostId !== executionHostId) {
     throw unverifiablePreflightError()
   }
+  if (hostScope.kind === 'ssh') {
+    throw new OrchestrationError(
+      'resource_preflight_ssh_capability_required',
+      'Resource bindings on an SSH host must be checked by the Orca server on that host.'
+    )
+  }
   let inventory
   try {
-    inventory = sshConnectionId
-      ? await buildSshInventory(runtime, resourcePolicy, params.projectId, sshConnectionId, signal)
-      : distro
-        ? await buildWslInventory(runtime, resourcePolicy, params.projectId, distro, signal)
-        : await buildNativeOrchestrationResourceInventory({
-            policy: resourcePolicy.policy,
-            scope: resourcePolicy.scope,
-            executionHostId,
-            repos: runtime
-              .listRepos()
-              .filter((repo) => getRepoExecutionHostId(repo) === 'local' && !repo.connectionId),
-            ...(params.projectId ? { runProjectId: params.projectId } : {}),
-            providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots({
-              kind: 'native-host'
-            }),
-            refresh: true,
-            signal
-          })
-  } catch (error) {
+    inventory = distro
+      ? await buildWslInventory(runtime, resourcePolicy, params.projectId, distro, signal)
+      : await buildNativeOrchestrationResourceInventory({
+          policy: resourcePolicy.policy,
+          scope: resourcePolicy.scope,
+          executionHostId,
+          repos: runtime
+            .listRepos()
+            .filter(
+              (repo) =>
+                getRepoExecutionHostId(repo) === 'local' && !getRepoRoutingConnectionId(repo)
+            ),
+          ...(params.projectId ? { runProjectId: params.projectId } : {}),
+          providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots({
+            kind: 'native-host'
+          }),
+          refresh: true,
+          signal
+        })
+  } catch {
     signal?.throwIfAborted()
-    if (isSshResourcePreflightCapabilityError(error)) {
-      throw new OrchestrationError(
-        'resource_preflight_ssh_capability_required',
-        'SSH resource bindings require relay-owned preflight support.'
-      )
-    }
     throw unverifiablePreflightError()
   }
   return buildOrchestrationResourcePreflight({
@@ -150,36 +146,6 @@ export async function inspectRunResources(
     ...(params.projectId ? { runProjectId: params.projectId } : {}),
     runExecutionHostId: executionHostId,
     inventory
-  })
-}
-
-async function buildSshInventory(
-  runtime: OrcaRuntimeService,
-  resourcePolicy: RunResourcePolicy,
-  runProjectId: string | undefined,
-  connectionId: string,
-  signal?: AbortSignal
-) {
-  const provider = runtime.getSshProviderForOrchestrationResourcePreflight(connectionId)
-  if (!provider) {
-    throw new Error('ssh-resource-preflight-provider-unavailable')
-  }
-  const executionHostId = toSshExecutionHostId(connectionId)
-  const repos = runtime.listRepos()
-  const projectIdByRepoId = buildOrchestrationProjectIdByRepoId(repos)
-  return buildSshOrchestrationResourceInventory({
-    provider,
-    policy: resourcePolicy.policy,
-    scope: resourcePolicy.scope,
-    executionHostId,
-    projects: repos
-      .filter((repo) => getRepoExecutionHostId(repo) === executionHostId)
-      .flatMap((repo) => {
-        const projectId = projectIdByRepoId.get(repo.id)
-        return projectId ? [{ projectId, rootPath: repo.path }] : []
-      }),
-    ...(runProjectId ? { runProjectId } : {}),
-    signal
   })
 }
 
@@ -198,7 +164,7 @@ async function buildWslInventory(
   const projectIdByRepoId = buildOrchestrationProjectIdByRepoId(repos)
   const projects = repos
     .filter((repo) => {
-      if (getRepoExecutionHostId(repo) !== 'local' || repo.connectionId) {
+      if (getRepoExecutionHostId(repo) !== 'local' || getRepoRoutingConnectionId(repo)) {
         return false
       }
       const resolved = runtime.resolveProjectRuntimeForWorktree(repo.id)

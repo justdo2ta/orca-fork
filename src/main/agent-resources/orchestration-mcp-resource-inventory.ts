@@ -1,7 +1,10 @@
 import { homedir } from 'node:os'
 import { basename, join, type posix } from 'node:path'
 import type { AgentResourceInventory } from '../../shared/agent-resource-inventory'
-import { inspectMcpConfigContent, type McpConfigInspection } from '../../shared/mcp-config'
+import {
+  inspectMcpConfigContent,
+  type McpConfigInspection
+} from '../../shared/mcp/configuration/mcp-config'
 import type {
   OrchestrationPlaybookPolicyV2,
   OrchestrationPlaybookScope
@@ -20,7 +23,7 @@ import {
   type McpResourceInspectionSource
 } from './mcp-resource-descriptor-adapter'
 import type { RegisteredAgentResourceProject } from './skill-resource-descriptor-adapter'
-import { stablePathId } from '../skills/skill-discovery-sources'
+import { stablePathId } from '../skills/discovery/skill-discovery-classification'
 
 type ResourcePathApi = Pick<typeof posix, 'basename' | 'join'>
 

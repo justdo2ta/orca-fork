@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
-import { isWebClientLocation } from '@/lib/web-client-location'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { createConversationClient } from './conversation-client'
 import { useConversation } from './use-conversation'
 import type { ConversationApi } from '../../../../shared/conversation-types'
@@ -38,24 +41,23 @@ export function ConversationProvider({
 }: {
   children: React.ReactNode
 }): React.JSX.Element {
-  const activeView = useAppStore((state) => state.activeView)
-  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
-  const creatingWorkspace = useAppStore((state) =>
-    Boolean(
-      state.activePendingCreationId && state.pendingWorktreeCreations[state.activePendingCreationId]
-    )
-  )
-  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  const defaultAgent = useAppStore((state) => state.settings?.defaultTuiAgent)
-  const profileId = useAppStore((state) => state.activeOrcaProfileId)
-  const environmentId = useAppStore(
+  const activeView = useAppStoreKey('activeView')
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
+  const creatingWorkspace = useAppStore(selectWorktreeCreationSurfaceShown)
+  // 세션 복원 전에는 활성 작업 공간이 아직 정해지지 않아 대화 홈으로 보면 안 된다.
+  const sessionRestored = useAppStoreKey('startupSessionHydrated')
+  const sidebarOpen = useAppStoreKey('sidebarOpen')
+  const defaultAgent = useAppStoreKey('settings', (settings) => settings?.defaultTuiAgent)
+  const profileId = useAppStoreKey('activeOrcaProfileId')
+  const environmentId = useAppStoreFields(
+    ['settings', 'runtimeEnvironments'],
     (state) =>
       state.settings?.activeRuntimeEnvironmentId?.trim() ||
       (isWebClientLocation() ? state.runtimeEnvironments[0]?.id : null) ||
       null
   )
-  const pairingRevision = useAppStore((state) => {
-    const environment = state.runtimeEnvironments.find((item) => item.id === environmentId)
+  const pairingRevision = useAppStoreKey('runtimeEnvironments', (environments) => {
+    const environment = environments.find((item) => item.id === environmentId)
     return environment?.pairingRevision ?? environment?.createdAt
   })
   const ownerKey = JSON.stringify([profileId, environmentId, pairingRevision])
@@ -72,7 +74,8 @@ export function ConversationProvider({
     () => createConversationClient(environmentId, pairingRevision),
     [environmentId, pairingRevision]
   )
-  const homeVisible = activeView === 'terminal' && !activeWorktreeId && !creatingWorkspace
+  const homeVisible =
+    sessionRestored && activeView === 'terminal' && !activeWorktreeId && !creatingWorkspace
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>(
     homeVisible ? 'conversations' : 'projects'
   )
@@ -91,9 +94,8 @@ export function ConversationProvider({
   })
   const showConversations = useCallback(() => {
     setSidebarMode('conversations')
-    const state = useAppStore.getState()
-    state.setActiveWorktree(null)
-    state.setActiveView('terminal')
+    appStoreActions.setActiveWorktree(null)
+    appStoreActions.setActiveView('terminal')
   }, [])
   const { open: openSession, newConversation: startConversation } = chat
   const openConversation = useCallback(

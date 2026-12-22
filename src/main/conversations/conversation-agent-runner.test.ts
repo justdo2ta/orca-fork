@@ -1,16 +1,16 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GlobalSettings } from '../../shared/global-settings-types'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { runConversationAgent } from './conversation-agent-runner'
 
 const mocks = vi.hoisted(() => ({ spawn: vi.fn(), prepare: vi.fn() }))
-vi.mock('../../shared/child-process/run-process', () => ({
+vi.mock('@orca/process-host', () => ({
   spawnProcess: mocks.spawn,
   runProcess: vi.fn()
 }))
 vi.mock('../codex-cli/command', () => ({ resolveCliCommand: (value: string) => value }))
-vi.mock('../text-generation/commit-message-agent-environment', () => ({
+vi.mock('../text-generation/execution/commit-message-agent-environment', () => ({
   prepareLocalCommitMessageAgentEnv: mocks.prepare
 }))
 

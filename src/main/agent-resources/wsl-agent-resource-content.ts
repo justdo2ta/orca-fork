@@ -3,7 +3,7 @@ import {
   AGENT_RESOURCE_CONTENT_MAX_BYTES,
   type AgentResourceContentRead
 } from './agent-resource-content-hash'
-import { runWslProcess } from '../wsl/wsl-runner'
+import { runWslProcess } from '../wsl/execution/wsl-runner'
 
 const WSL_RESOURCE_READ_TIMEOUT_MS = 15_000
 const WSL_RESOURCE_READ_MAX_OUTPUT_BYTES = 128 * 1024 * 1024

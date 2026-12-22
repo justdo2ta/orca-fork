@@ -1,5 +1,5 @@
-import type { TuiAgent } from './tui-agent'
-import type { CommitMessageModelCapability } from './commit-message-agent-spec'
+import type { TuiAgent } from './agent-launch/catalog/tui-agent'
+import type { CommitMessageModelCapability } from './source-control/ai/generation/commit-message-agent-spec'
 
 export type ConversationTarget =
   | { kind: 'general' }

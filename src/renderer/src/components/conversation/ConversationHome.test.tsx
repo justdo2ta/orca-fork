@@ -3,23 +3,20 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConversationApi, ConversationSession } from '../../../../shared/conversation-types'
+import { useAppStore } from '@/store'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { ConversationHome } from './ConversationHome'
 
-const settingsState = vi.hoisted(() => ({
-  value: { defaultTuiAgent: 'codex' } as { defaultTuiAgent: string } | null
-}))
-
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      settings: settingsState.value,
-      openSettingsPage: vi.fn(),
-      openSettingsTarget: vi.fn()
-    })
+vi.mock('@/store', async () => ({
+  useAppStore: (await import('zustand')).create(() => ({
+    settings: null,
+    openSettingsPage: vi.fn(),
+    openSettingsTarget: vi.fn()
+  }))
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
-vi.mock('@/lib/agent-catalog', () => ({ AgentIcon: () => null }))
-vi.mock('@/components/sidebar/CommentMarkdown', () => ({
+vi.mock('@/lib/agent-catalog/agent-catalog', () => ({ AgentIcon: () => null }))
+vi.mock('@/components/comment-markdown/CommentMarkdown', () => ({
   default: ({ content }: { content: string }) => <div>{content}</div>
 }))
 
@@ -54,25 +51,23 @@ function client(): ConversationApi {
   }
 }
 
+const codexSettings = { ...getDefaultSettings('/home/user'), defaultTuiAgent: 'codex' as const }
+
 beforeEach(() => {
-  settingsState.value = { defaultTuiAgent: 'codex' }
+  useAppStore.setState({ settings: codexSettings })
   HTMLElement.prototype.scrollIntoView = vi.fn()
 })
 afterEach(cleanup)
 
 describe('home question composer', () => {
   it('selects the configured default after settings finish loading', async () => {
-    settingsState.value = null
+    useAppStore.setState({ settings: null })
     const api = client()
-    let view!: ReturnType<typeof render>
     await act(async () => {
-      view = render(<ConversationHome api={api} />)
+      render(<ConversationHome api={api} />)
     })
     expect(screen.getByText('Select agent')).toBeTruthy()
-    settingsState.value = { defaultTuiAgent: 'codex' }
-    await act(async () => {
-      view.rerender(<ConversationHome api={api} />)
-    })
+    act(() => useAppStore.setState({ settings: codexSettings }))
     expect(screen.getByText('Codex')).toBeTruthy()
   })
 

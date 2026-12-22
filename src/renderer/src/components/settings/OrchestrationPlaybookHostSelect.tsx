@@ -1,7 +1,8 @@
 import type { OrchestrationPlaybookHostOption } from '@/hooks/useOrchestrationPlaybookRuntimeTarget'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsRow } from './SettingsFormControls'
+import { SettingsRow } from './form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   options: readonly OrchestrationPlaybookHostOption[]
@@ -23,13 +24,14 @@ export function OrchestrationPlaybookHostSelect({
   resolved,
   onChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <SettingsRow
-      label={translate(
+      label={t(
         'auto.components.settings.OrchestrationPlaybookHostSelect.d2fe064892',
         'Policy host'
       )}
-      description={translate(
+      description={t(
         'auto.components.settings.OrchestrationPlaybookHostSelect.9e4a5392e3',
         'Playbooks and assignments are stored on the selected Orca runtime.'
       )}
@@ -38,13 +40,13 @@ export function OrchestrationPlaybookHostSelect({
           <SelectTrigger
             size="sm"
             className="w-56"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookHostSelect.d2fe064892',
               'Policy host'
             )}
           >
             <SelectValue
-              placeholder={translate(
+              placeholder={t(
                 'auto.components.settings.OrchestrationPlaybookHostSelect.804a49baa6',
                 'Resolving host…'
               )}

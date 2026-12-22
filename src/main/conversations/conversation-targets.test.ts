@@ -2,8 +2,8 @@ import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { Project, ProjectHostSetup } from '../../shared/project-types'
-import type { Repo } from '../../shared/repo-types'
+import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import {
   enumerateConversationProjects,

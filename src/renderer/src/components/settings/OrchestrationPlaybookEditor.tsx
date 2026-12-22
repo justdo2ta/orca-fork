@@ -4,10 +4,10 @@ import type {
   OrchestrationPlaybookScope,
   OrchestrationPlaybookValidationIssue
 } from '../../../../shared/orchestration-playbook-types'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { OrchestrationPlaybooksController } from '@/hooks/useOrchestrationPlaybooks'
 import { Button } from '../ui/button'
-import type { SettingsProject } from './settings-project-list'
+import type { SettingsProject } from './navigation/settings-project-list'
 import type {
   OrchestrationPlaybookDraft,
   SavedOrchestrationPlaybook
@@ -20,7 +20,7 @@ import { OrchestrationPlaybookValidationIssues } from './OrchestrationPlaybookSt
 import { OrchestrationPlaybookWorkers } from './OrchestrationPlaybookWorkers'
 import { OrchestrationPlaybookWorkflow } from './OrchestrationPlaybookWorkflow'
 import type { OrchestrationPlaybookManagerActions } from './useOrchestrationPlaybookManagerActions'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   actions: OrchestrationPlaybookManagerActions
@@ -55,6 +55,7 @@ export function OrchestrationPlaybookEditor({
   onDraftChange,
   onScopeChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="space-y-5 rounded-lg border border-border/70 bg-background/50 p-4">
       <OrchestrationPlaybookBasics draft={draft} onChange={onDraftChange} />
@@ -69,13 +70,13 @@ export function OrchestrationPlaybookEditor({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/20 p-3">
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-medium">
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookManager.promoteV2Heading',
                 'Stage resources require policy v2'
               )}
             </p>
             <p className="text-xs text-muted-foreground">
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookManager.promoteV2Hint',
                 'Create a separate v2 copy. This saved v1 playbook and its assignments remain unchanged.'
               )}
@@ -89,7 +90,7 @@ export function OrchestrationPlaybookEditor({
             onClick={actions.promoteV2}
           >
             <Layers3 />
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationPlaybookManager.promoteV2Button',
               'Enable stage resources'
             )}
@@ -99,8 +100,8 @@ export function OrchestrationPlaybookEditor({
       <OrchestrationPlaybookRules draft={draft} onChange={onDraftChange} />
       {issues.length > 0 ? <OrchestrationPlaybookValidationIssues issues={issues} /> : null}
       {dirty && assignmentCount > 0 ? (
-        <p className="text-xs text-amber-600">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.OrchestrationPlaybookManager.44db535a6f',
             'Saving this assigned playbook changes the policy for future new Runs in {{count}} scopes. Existing Runs remain unchanged.',
             { count: assignmentCount }
@@ -118,7 +119,7 @@ export function OrchestrationPlaybookEditor({
               onClick={actions.reload}
             >
               <RefreshCw />
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookManager.reloadButton',
                 'Reload saved version'
               )}
@@ -131,10 +132,7 @@ export function OrchestrationPlaybookEditor({
               onClick={actions.remove}
             >
               <Trash2 />
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc',
-                'Delete'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc', 'Delete')}
             </Button>
           </>
         ) : null}
@@ -146,14 +144,8 @@ export function OrchestrationPlaybookEditor({
         >
           <Save />
           {controller.busy
-            ? translate(
-                'auto.components.settings.OrchestrationPlaybookManager.31bc42fd75',
-                'Saving…'
-              )
-            : translate(
-                'auto.components.settings.OrchestrationPlaybookManager.a2389e7c1a',
-                'Save changes'
-              )}
+            ? t('auto.components.settings.OrchestrationPlaybookManager.31bc42fd75', 'Saving…')
+            : t('auto.components.settings.OrchestrationPlaybookManager.a2389e7c1a', 'Save changes')}
         </Button>
       </div>
       {selected && draft.id === selected.id ? (

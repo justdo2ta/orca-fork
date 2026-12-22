@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { RpcContext } from '../core'
-import type { OrchestrationDb } from '../../orchestration/db'
+import { eraseRpcMethods, isStreamingMethod, type RpcContext } from '../core'
+import { AGENT_ORCHESTRATION_METHODS } from './agent-orchestration-methods'
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { createOrchestrationRpcHarness } from './orchestration-rpc-test-harness'
+import { createOrchestrationRpcHarness } from './orchestration/rpc-test-harness'
 
 describe('agent orchestration playbook RPC methods', () => {
   const h = createOrchestrationRpcHarness()
@@ -20,7 +21,11 @@ describe('agent orchestration playbook RPC methods', () => {
   })
 
   async function call(name: string, params: Record<string, unknown> = {}) {
-    return h.call(name, params, ctx)
+    const method = eraseRpcMethods(AGENT_ORCHESTRATION_METHODS).find((entry) => entry.name === name)
+    if (!method || isStreamingMethod(method)) {
+      throw new Error(`Method not found: ${name}`)
+    }
+    return method.handler(method.params?.parse(params), ctx)
   }
 
   it('lists exactly three built-in Codex-led templates', async () => {
@@ -237,7 +242,7 @@ describe('agent orchestration playbook RPC methods', () => {
     const policyShown = (await call('agentOrchestration.runPolicyShow', {
       runId: run.id
     })) as { snapshot: null; unreadable: { errorCode: string; playbookId: string } }
-    const runShown = (await call('orchestration.runShow', { id: run.id })) as {
+    const runShown = (await h.call('orchestration.runShow', { id: run.id }, ctx)) as {
       run: { id: string }
       policySnapshot: null
       policyUnreadable: { errorCode: string }

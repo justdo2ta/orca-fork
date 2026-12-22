@@ -1,3 +1,4 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { SetStateAction } from 'react'
 import type {
   ConversationApi,
@@ -8,7 +9,7 @@ import type {
   ConversationSession,
   ConversationSummary
 } from '../../../../shared/conversation-types'
-import type { TuiAgent } from '../../../../shared/tui-agent'
+import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 
 export type ConversationDraftSelection = {
   agentId: TuiAgent | null
@@ -40,7 +41,7 @@ export type ConversationOwnerState = {
 export function newDraft(): ConversationDraft {
   return {
     text: '',
-    createRequestId: crypto.randomUUID(),
+    createRequestId: createNonSecureContextUuid(),
     createSelectionKey: null,
     pendingTurn: null,
     submittedText: null

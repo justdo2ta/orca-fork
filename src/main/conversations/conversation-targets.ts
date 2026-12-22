@@ -6,15 +6,15 @@ import {
   parseExecutionHostId,
   toRuntimeExecutionHostId,
   toSshExecutionHostId
-} from '../../shared/execution-host'
-import type { Project, ProjectHostSetup } from '../../shared/project-types'
+} from '../../shared/execution-host/execution-host'
+import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
 import {
   normalizeGlobalWindowsRuntimeDefault,
   normalizeProjectRuntimePreference
-} from '../../shared/project-execution-runtime'
-import type { Repo } from '../../shared/repo-types'
+} from '../../shared/execution-host/project-runtime-preference'
+import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
-import { parseWslUncPath } from '../../shared/wsl-paths'
+import { parseWslUncPath } from '../../shared/file-access/wsl-paths'
 
 export type ConversationTargetStore = {
   getProjects(): Project[]

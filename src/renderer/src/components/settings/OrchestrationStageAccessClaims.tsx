@@ -1,7 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { OrchestrationListInput } from './OrchestrationListInput'
 import type { PlaybookStageV2 } from './orchestration-playbook-draft'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   stage: PlaybookStageV2
@@ -9,11 +9,12 @@ type Props = {
 }
 
 export function OrchestrationStageAccessClaims({ stage, onChange }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="grid gap-2 border-t border-border/60 pt-3 md:grid-cols-[9rem_1fr_1fr]">
       <div className="space-y-1">
         <label className="text-xs font-medium">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationStageAccessClaims.requiredAccess',
             'Required access'
           )}
@@ -26,7 +27,7 @@ export function OrchestrationStageAccessClaims({ stage, onChange }: Props): Reac
         >
           <SelectTrigger
             size="sm"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationStageAccessClaims.requiredAccess',
               'Required access'
             )}
@@ -35,31 +36,28 @@ export function OrchestrationStageAccessClaims({ stage, onChange }: Props): Reac
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="read-only">
-              {translate(
-                'auto.components.settings.OrchestrationStageAccessClaims.readOnly',
-                'Read only'
-              )}
+              {t('auto.components.settings.OrchestrationStageAccessClaims.readOnly', 'Read only')}
             </SelectItem>
             <SelectItem value="write">
-              {translate('auto.components.settings.OrchestrationStageAccessClaims.write', 'Write')}
+              {t('auto.components.settings.OrchestrationStageAccessClaims.write', 'Write')}
             </SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1">
         <label className="text-xs font-medium">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationStageAccessClaims.readPaths',
             'Read path claims'
           )}
         </label>
         <OrchestrationListInput
           values={stage.pathClaims.read}
-          placeholder={translate(
+          placeholder={t(
             'auto.components.settings.OrchestrationStageAccessClaims.readPlaceholder',
             'src/**, docs/**'
           )}
-          ariaLabel={translate(
+          ariaLabel={t(
             'auto.components.settings.OrchestrationStageAccessClaims.readPaths',
             'Read path claims'
           )}
@@ -70,18 +68,18 @@ export function OrchestrationStageAccessClaims({ stage, onChange }: Props): Reac
       </div>
       <div className="space-y-1">
         <label className="text-xs font-medium">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationStageAccessClaims.writePaths',
             'Write path claims'
           )}
         </label>
         <OrchestrationListInput
           values={stage.pathClaims.write}
-          placeholder={translate(
+          placeholder={t(
             'auto.components.settings.OrchestrationStageAccessClaims.writePlaceholder',
             'src/**'
           )}
-          ariaLabel={translate(
+          ariaLabel={t(
             'auto.components.settings.OrchestrationStageAccessClaims.writePaths',
             'Write path claims'
           )}

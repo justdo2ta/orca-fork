@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ConversationSummary } from '../../../../shared/conversation-types'
 import type { ConversationSessionAction } from './ConversationSessionMenu'
 
@@ -31,6 +31,7 @@ export function ConversationSessionActionDialog({
   deleteConversation: (id: string) => Promise<boolean>
   onClose: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [title, setTitle] = useState(action.session.title)
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -95,16 +96,13 @@ export function ConversationSessionActionDialog({
         <DialogHeader>
           <DialogTitle>
             {rename
-              ? translate('conversation.renameTitle', 'Rename conversation')
-              : translate('conversation.deleteTitle', 'Delete conversation?')}
+              ? t('conversation.renameTitle', 'Rename conversation')
+              : t('conversation.deleteTitle', 'Delete conversation?')}
           </DialogTitle>
           <DialogDescription className="break-words">
             {rename
-              ? translate(
-                  'conversation.renameDescription',
-                  'Use a title between 1 and 80 characters.'
-                )
-              : translate(
+              ? t('conversation.renameDescription', 'Use a title between 1 and 80 characters.')
+              : t(
                   'conversation.deleteDescription',
                   'This permanently deletes this conversation and its messages.'
                 )}
@@ -120,7 +118,7 @@ export function ConversationSessionActionDialog({
           {rename ? (
             <div className="space-y-2">
               <Label htmlFor="conversation-session-title">
-                {translate('conversation.sessionTitle', 'Title')}
+                {t('conversation.sessionTitle', 'Title')}
               </Label>
               <Input
                 ref={input}
@@ -137,7 +135,7 @@ export function ConversationSessionActionDialog({
           )}
           {!rename && session.executionVerdict === 'unverifiable' && (
             <p className="text-xs text-muted-foreground">
-              {translate(
+              {t(
                 'conversation.deleteUnverifiable',
                 'Only the saved record is deleted. This does not confirm that remote work has stopped.'
               )}
@@ -145,7 +143,7 @@ export function ConversationSessionActionDialog({
           )}
           {!rename && working && (
             <p className="text-xs text-muted-foreground">
-              {translate(
+              {t(
                 'conversation.deleteWorking',
                 'Stop the response before deleting this conversation.'
               )}
@@ -155,24 +153,19 @@ export function ConversationSessionActionDialog({
             <p role="alert" className="break-words text-sm text-destructive">
               {error ||
                 historyError ||
-                translate(
-                  'conversation.actionFailed',
-                  'Could not update this conversation. Try again.'
-                )}
+                t('conversation.actionFailed', 'Could not update this conversation. Try again.')}
             </p>
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-              {translate('conversation.cancel', 'Cancel')}
+              {t('conversation.cancel', 'Cancel')}
             </Button>
             <Button
               type="submit"
               variant={rename ? 'default' : 'destructive'}
               disabled={busy || (rename ? !valid : working)}
             >
-              {rename
-                ? translate('conversation.save', 'Save')
-                : translate('conversation.delete', 'Delete')}
+              {rename ? t('conversation.save', 'Save') : t('conversation.delete', 'Delete')}
             </Button>
           </DialogFooter>
         </form>

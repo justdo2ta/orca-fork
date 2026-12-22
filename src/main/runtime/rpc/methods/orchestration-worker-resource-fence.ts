@@ -2,9 +2,9 @@ import type { OrchestrationRunPolicySnapshot } from '../../../../shared/orchestr
 import { diagnoseRunResourceChanges } from '../../../../shared/orchestration-run-resource-diagnostics'
 import { OrchestrationRunResourceObservationSchema } from '../../../../shared/orchestration-run-resource-snapshot'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import type { OrchestrationDb } from '../../orchestration/db'
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
-import type { RunRow, TaskRow } from '../../orchestration/types'
+import type { RunRow, TaskRow } from '../../orchestration/db/orchestration-records'
 import { inspectRunResources } from './orchestration-run-resource-preparation'
 
 export async function fenceWorkerResources(

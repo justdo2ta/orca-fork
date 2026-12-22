@@ -3,7 +3,7 @@ import {
   inspectMcpConfigContent,
   MCP_CONFIG_CANDIDATES,
   type McpConfigInspection
-} from '../../shared/mcp-config'
+} from '../../shared/mcp/configuration/mcp-config'
 import {
   adaptMcpInspectionsToResourceInventory,
   type McpResourceInspectionSource

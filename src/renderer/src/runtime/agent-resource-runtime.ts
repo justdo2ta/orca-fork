@@ -1,16 +1,14 @@
-import type { DirEntry } from '../../../shared/filesystem-entry-types'
-import { createBrowserUuid } from '@/lib/browser-uuid'
-import { joinPath, normalizeRelativePath } from '@/lib/path'
+import type { DirEntry } from '../../../shared/file-listing/directory-entry'
+import { createNonSecureContextUuid } from '../../../shared/identifiers/non-secure-context-uuid'
+import { joinPath } from '@/lib/path'
+import { normalizeRelativePath } from '../../../shared/file-access/cross-platform-path'
 import {
   collectAgentResourceFiles,
   type AgentResourceCollection
 } from '@/components/settings/agent-resource-files'
-import {
-  cancelRuntimeFileList,
-  listRuntimeFiles,
-  readRuntimeDirectory,
-  type RuntimeFileOperationArgs
-} from './runtime-file-client'
+import { cancelRuntimeFileList, listRuntimeFiles } from './files/search/runtime-file-search-client'
+import { readRuntimeDirectory } from './files/reads/runtime-directory-read'
+import type { RuntimeFileOperationArgs } from './files/runtime-file-client-types'
 
 const HIDDEN_RESOURCE_ROOTS = new Set(['.idea', '.vscode'])
 const HIDDEN_SCAN_SKIP = new Set(['.git', 'cache', 'dist', 'node_modules', 'out'])
@@ -61,7 +59,7 @@ async function listHiddenResourceFiles(
       if (!isSafeDirectoryEntryName(entry.name)) {
         continue
       }
-      const relativePath = normalizeRelativePath(`${relativeDir}/${entry.name}`)
+      const relativePath = normalizeRelativePath(`${relativeDir}/${entry.name}`, rootPath)
       if (entry.isDirectory) {
         if (!entry.isSymlink && !HIDDEN_SCAN_SKIP.has(entry.name.toLowerCase())) {
           await visit(relativePath, depth + 1)
@@ -94,7 +92,7 @@ export async function listAgentResourceFiles(
   signal: AbortSignal,
   excludePaths: readonly string[] = []
 ): Promise<AgentResourceCollection> {
-  const requestToken = createBrowserUuid()
+  const requestToken = createNonSecureContextUuid()
   const cancel = (): void => cancelRuntimeFileList(context, requestToken)
   signal.addEventListener('abort', cancel, { once: true })
   try {

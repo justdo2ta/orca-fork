@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TeamCatalog, TeamSaveInput, TeamContext } from '../../../shared/agent-team-types'
 import { listAgentTeams, saveAgentTeam, supportsAgentTeams } from '@/runtime/agent-team-client'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 const EMPTY: TeamCatalog = { teams: [], projects: [], sessions: [], providers: [] }
 export function agentTeamTargetKey(target: RuntimeClientTarget | null): string {

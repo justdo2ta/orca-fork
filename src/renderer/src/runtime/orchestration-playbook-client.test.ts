@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY,
   ORCHESTRATION_POLICY_V2_RUNTIME_CAPABILITY
-} from '../../../shared/protocol-version'
+} from '../../../shared/orchestration/orchestration-runtime-capabilities'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../shared/orchestration-playbook-samples'
 
 const mocks = vi.hoisted(() => ({
@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
   supports: vi.fn()
 }))
 
-vi.mock('./runtime-rpc-client', () => ({
-  callRuntimeRpc: mocks.call,
+vi.mock('./rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: mocks.call }))
+vi.mock('./rpc/compatibility/runtime-capability-proof', () => ({
   runtimeEnvironmentSupportsCapability: mocks.supports
 }))
 
@@ -83,7 +83,8 @@ describe('orchestration playbook runtime client', () => {
       1,
       { kind: 'local' },
       'agentOrchestration.playbookSave',
-      expect.objectContaining({ id: saved.id, expectedRevision: 1 })
+      expect.objectContaining({ id: saved.id, expectedRevision: 1 }),
+      { orchestrationRequestId: expect.any(String) }
     )
     expect(mocks.call).toHaveBeenNthCalledWith(
       2,
@@ -93,7 +94,8 @@ describe('orchestration playbook runtime client', () => {
         id: saved.id,
         expectedRevision: 1,
         scope: { kind: 'project', projectId: 'project-1' }
-      })
+      }),
+      { orchestrationRequestId: expect.any(String) }
     )
   })
 

@@ -1,5 +1,5 @@
 import type { ConversationOptions } from '../../shared/conversation-types'
-import type { TuiAgent } from '../../shared/tui-agent'
+import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 
 export function conversationAgentArgs(agent: TuiAgent, options: ConversationOptions): string[] {
   if (agent === 'claude') {

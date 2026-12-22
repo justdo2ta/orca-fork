@@ -6,9 +6,9 @@ import type {
   OrchestrationPlaybookPolicyV2,
   OrchestrationPlaybookScope
 } from '../../shared/orchestration-playbook-types'
-import type { Repo } from '../../shared/repo-types'
-import { discoverSkills } from '../skills/discovery'
-import type { SkillProviderRootOverrides } from '../skills/skill-provider-destinations'
+import type { Repo } from '../../shared/repository/repo-types'
+import { discoverSkills } from '../skills/discovery/skill-native-discovery'
+import type { SkillProviderRootOverrides } from '../skills/providers/skill-provider-destinations'
 import {
   readAgentResourceContentForInspection,
   type AgentResourceContentObservation,

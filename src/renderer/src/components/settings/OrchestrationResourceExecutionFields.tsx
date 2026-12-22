@@ -5,7 +5,7 @@ import type {
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   binding: StageResourceBinding
@@ -29,12 +29,13 @@ export function OrchestrationResourceExecutionFields({
   binding,
   onChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <>
       <div className="grid gap-2 md:grid-cols-3">
         <div className="space-y-1">
           <Label>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.executionHost',
               'Execution host'
             )}
@@ -47,7 +48,7 @@ export function OrchestrationResourceExecutionFields({
           >
             <SelectTrigger
               size="sm"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourceBindingEditor.executionHost',
                 'Execution host'
               )}
@@ -56,13 +57,13 @@ export function OrchestrationResourceExecutionFields({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="run-host">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.runHost',
                   'Run host'
                 )}
               </SelectItem>
               <SelectItem value="fixed" disabled>
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.fixedHost',
                   'Fixed host'
                 )}
@@ -72,18 +73,18 @@ export function OrchestrationResourceExecutionFields({
         </div>
         <div className="space-y-1">
           <Label>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.sourceHint',
               'Source hint (optional)'
             )}
           </Label>
           <Input
             value={binding.selector.sourceHint ?? ''}
-            placeholder={translate(
+            placeholder={t(
               'auto.components.settings.OrchestrationResourceBindingEditor.sourceHintPlaceholder',
               'source-id'
             )}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceBindingEditor.sourceHint',
               'Source hint (optional)'
             )}
@@ -100,10 +101,7 @@ export function OrchestrationResourceExecutionFields({
         </div>
         <div className="space-y-1">
           <Label>
-            {translate(
-              'auto.components.settings.OrchestrationResourceBindingEditor.approval',
-              'Approval'
-            )}
+            {t('auto.components.settings.OrchestrationResourceBindingEditor.approval', 'Approval')}
           </Label>
           <Select
             value={binding.approval}
@@ -113,7 +111,7 @@ export function OrchestrationResourceExecutionFields({
           >
             <SelectTrigger
               size="sm"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourceBindingEditor.approval',
                 'Approval'
               )}
@@ -122,13 +120,13 @@ export function OrchestrationResourceExecutionFields({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="inherit">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.inherit',
                   'Inherit policy'
                 )}
               </SelectItem>
               <SelectItem value="before-use" disabled>
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.beforeUse',
                   'Before use'
                 )}
@@ -136,7 +134,7 @@ export function OrchestrationResourceExecutionFields({
             </SelectContent>
           </Select>
           <p className="text-[11px] text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.approvalUnavailable',
               'Before-use approval requires a durable decision gate and is not available yet.'
             )}
@@ -146,14 +144,14 @@ export function OrchestrationResourceExecutionFields({
       {binding.selector.executionHost.kind === 'fixed' ? (
         <div className="space-y-1">
           <Label>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.environmentId',
               'Fixed environment ID'
             )}
           </Label>
           <Input
             value={binding.selector.executionHost.environmentId}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceBindingEditor.environmentId',
               'Fixed environment ID'
             )}
@@ -173,7 +171,7 @@ export function OrchestrationResourceExecutionFields({
             }}
           />
           <p className="text-[11px] text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.fixedHostDescription',
               'Fixed-host resource execution is not available yet; preflight blocks the Run.'
             )}

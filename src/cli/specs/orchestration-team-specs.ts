@@ -1,4 +1,5 @@
-import { GLOBAL_FLAGS, type CommandSpec } from '../args'
+import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import type { CommandSpec } from '../discovery/command-spec'
 
 export const ORCHESTRATION_TEAM_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -46,6 +47,8 @@ export const ORCHESTRATION_TEAM_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Stop a saved Agent Team run and request its member sessions to stop',
     usage: 'orca orchestration team-stop --id <run_id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'id'],
-    notes: ['A remote or disconnected member may remain unverifiable; that does not prove it exited.']
+    notes: [
+      'A remote or disconnected member may remain unverifiable; that does not prove it exited.'
+    ]
   }
 ]

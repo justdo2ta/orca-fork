@@ -32,7 +32,7 @@ export function filterConversationHistory(
 
 export function groupConversationHistory(
   history: readonly ConversationSummary[],
-  now: Date
+  now: Date = new Date()
 ): { key: ConversationHistoryGroup; sessions: ConversationSummary[] }[] {
   const groups: Record<ConversationHistoryGroup, ConversationSummary[]> = {
     today: [],

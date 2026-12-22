@@ -2,14 +2,15 @@ import type {
   OrchestrationPlaybookScope,
   UnreadableOrchestrationPlaybook
 } from '../../../../shared/orchestration-playbook-types'
-import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { OrchestrationPlaybooksController } from '@/hooks/useOrchestrationPlaybooks'
 import { reportOrchestrationPlaybookActionFailure } from './orchestration-playbook-action-error'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function useOrchestrationUnreadablePlaybookActions(
   controller: OrchestrationPlaybooksController
 ) {
+  const t = useTranslate()
   const confirm = useConfirmationDialog()
 
   const clearAssignments = (
@@ -18,17 +19,17 @@ export function useOrchestrationUnreadablePlaybookActions(
     policyVersion: 1 | 2
   ): void => {
     void confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.OrchestrationPlaybookManager.c7ecbc3147',
         'Clear assignments for “{{name}}”?',
         { name: playbook.name }
       ),
-      description: translate(
+      description: t(
         'auto.components.settings.OrchestrationPlaybookManager.42cd0dd58d',
         '{{count}} scope assignments will be removed. Existing Runs are unchanged.',
         { count: scopes.length }
       ),
-      confirmLabel: translate(
+      confirmLabel: t(
         'auto.components.settings.OrchestrationPlaybookManager.83b5085f27',
         'Clear assignments'
       )
@@ -49,20 +50,17 @@ export function useOrchestrationUnreadablePlaybookActions(
       policyVersion === 2 ? controller.catalog.assignmentsV2 : controller.catalog.assignments
     const count = assignments.filter((assignment) => assignment.playbookId === playbook.id).length
     void confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.OrchestrationPlaybookManager.848dd88d1e',
         'Delete unusable playbook “{{name}}”?',
         { name: playbook.name }
       ),
-      description: translate(
+      description: t(
         'auto.components.settings.OrchestrationPlaybookManager.d78c2f5d43',
         'This permanently deletes the saved record and its {{count}} scope assignments. Existing Runs are unchanged.',
         { count }
       ),
-      confirmLabel: translate(
-        'auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc',
-        'Delete'
-      ),
+      confirmLabel: t('auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc', 'Delete'),
       confirmVariant: 'destructive'
     })
       .then((accepted) => {

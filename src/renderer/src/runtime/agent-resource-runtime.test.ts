@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DirEntry } from '../../../shared/filesystem-entry-types'
-import type { RuntimeFileOperationArgs } from './runtime-file-client'
+import type { DirEntry } from '../../../shared/file-listing/directory-entry'
+import type { RuntimeFileOperationArgs } from './files/runtime-file-client-types'
 
 const mocks = vi.hoisted(() => ({
   cancel: vi.fn(),
@@ -9,17 +9,19 @@ const mocks = vi.hoisted(() => ({
   uuid: vi.fn(() => 'scan-token')
 }))
 
-vi.mock('@/lib/browser-uuid', () => ({ createBrowserUuid: mocks.uuid }))
-vi.mock('./runtime-file-client', () => ({
-  cancelRuntimeFileList: mocks.cancel,
-  listRuntimeFiles: mocks.list,
-  readRuntimeDirectory: mocks.readDir
+vi.mock('../../../shared/identifiers/non-secure-context-uuid', () => ({
+  createNonSecureContextUuid: mocks.uuid
 }))
+vi.mock('./files/search/runtime-file-search-client', () => ({
+  cancelRuntimeFileList: mocks.cancel,
+  listRuntimeFiles: mocks.list
+}))
+vi.mock('./files/reads/runtime-directory-read', () => ({ readRuntimeDirectory: mocks.readDir }))
 
 import { listAgentResourceFiles } from './agent-resource-runtime'
 
 const context: RuntimeFileOperationArgs = {
-  settings: { activeRuntimeEnvironmentId: null },
+  target: { kind: 'local' },
   worktreeId: 'worktree-1',
   worktreePath: '/workspace/project'
 }

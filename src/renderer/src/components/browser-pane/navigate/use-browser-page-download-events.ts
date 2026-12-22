@@ -2,15 +2,16 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import type {
   BrowserDownloadFinishedEvent,
   BrowserDownloadProgressEvent
-} from '../../../../../shared/browser-guest-events'
+} from '../../../../../shared/browser/guest-lifecycle/browser-guest-events'
 import type { BrowserDownloadState } from './browser-download-progress'
+import { emitBrowserRemoteDownloadToast } from './browser-download-destination-toast'
 
 export function useBrowserPageDownloadEvents({
   browserTabId,
   setResourceNotice
 }: {
   browserTabId: string
-  setResourceNotice: Dispatch<SetStateAction<string | null>>
+  setResourceNotice: (notice: string | null) => void
 }): {
   downloadStates: BrowserDownloadState[]
   setDownloadStates: Dispatch<SetStateAction<BrowserDownloadState[]>>
@@ -33,6 +34,7 @@ export function useBrowserPageDownloadEvents({
           receivedBytes: 0,
           status: 'downloading',
           savePath: event.savePath,
+          ...(event.claimLabel ? { claimLabel: event.claimLabel } : {}),
           error: null,
           progressState: null,
           completedAt: null
@@ -73,13 +75,16 @@ export function useBrowserPageDownloadEvents({
       if (event.browserPageId && event.browserPageId !== browserTabId) {
         return
       }
+      emitBrowserRemoteDownloadToast(event)
       setDownloadStates((current) =>
         current.map((download) =>
           download.downloadId === event.downloadId
             ? {
                 ...download,
                 status: event.status,
-                savePath: event.savePath,
+                // A claimed download's file is the feature's own and gone once read.
+                savePath: event.claimLabel ? null : event.savePath,
+                ...(event.claimLabel ? { claimLabel: event.claimLabel } : {}),
                 error: event.error,
                 completedAt: Date.now()
               }

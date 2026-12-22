@@ -20,7 +20,7 @@ import {
   renameConversationSession,
   touchConversationSession
 } from './conversation-session-management'
-import type { TuiAgent } from '../../shared/tui-agent'
+import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { readConversationProjectContext } from './conversation-project-context'
 import type { ConversationRecord } from './conversation-repository'
 import type { ConversationServiceDependencies } from './conversation-execution-contract'

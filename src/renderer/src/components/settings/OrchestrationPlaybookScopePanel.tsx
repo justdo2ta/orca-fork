@@ -4,13 +4,14 @@ import type {
   OrchestrationPlaybookAssignment,
   OrchestrationPlaybookScope
 } from '../../../../shared/orchestration-playbook-types'
-import type { SettingsProject } from './settings-project-list'
+import type { SettingsProject } from './navigation/settings-project-list'
 import { Button } from '../ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsBadge, SettingsSubsectionHeader } from './SettingsFormControls'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
 import { getScopeAssignment, scopeToValue, valueToScope } from './orchestration-playbook-draft'
 import type { SavedOrchestrationPlaybook } from './orchestration-playbook-draft'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   assignments: readonly OrchestrationPlaybookAssignment[]
@@ -58,6 +59,7 @@ export function OrchestrationPlaybookScopePanel({
   onActivate,
   onDeactivate
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const direct = getScopeAssignment(assignments, scope)
   const manual = playbook.policy.activation === 'manual'
   const selectedIsDirect =
@@ -69,17 +71,17 @@ export function OrchestrationPlaybookScopePanel({
   return (
     <section className="space-y-3 rounded-lg border border-foreground/15 bg-foreground/[0.025] p-3">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationPlaybookScopePanel.975f1a9652',
           'Apply and prioritize'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookScopePanel.e81213abca',
           'Choose Global for every project on this host, or override it for one project.'
         )}
         action={
           <SettingsBadge tone="accent">
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationPlaybookScopePanel.cc58fc1e19',
               'Highest policy priority'
             )}
@@ -89,28 +91,25 @@ export function OrchestrationPlaybookScopePanel({
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/50 p-2 text-xs">
         <Crown className="size-3.5" />
         <strong>
-          {translate(
-            'auto.components.settings.OrchestrationPlaybookScopePanel.b383a38159',
-            'Explicit Run'
-          )}
+          {t('auto.components.settings.OrchestrationPlaybookScopePanel.b383a38159', 'Explicit Run')}
         </strong>
         <span>›</span>
         <strong>
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.66343939ae',
             'Project playbook'
           )}
         </strong>
         <span>›</span>
         <strong>
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.b1fda2ee7d',
             'Global playbook'
           )}
         </strong>
         <span>›</span>
         <span className="text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.0e75496b2a',
             'repository and agent defaults'
           )}
@@ -124,7 +123,7 @@ export function OrchestrationPlaybookScopePanel({
           <SelectTrigger
             size="sm"
             className="min-w-64"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookScopePanel.35bbde001c',
               'Playbook scope'
             )}
@@ -133,14 +132,14 @@ export function OrchestrationPlaybookScopePanel({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="global">
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookScopePanel.bcb961d9af',
                 'Global · all projects on this host'
               )}
             </SelectItem>
             {projects.map((project) => (
-              <SelectItem key={project.projectId} value={`project:${project.projectId}`}>
-                {translate(
+              <SelectItem key={project.project.id} value={`project:${project.project.id}`}>
+                {t(
                   'auto.components.settings.OrchestrationPlaybookScopePanel.99ead5a536',
                   'Project · {{name}}',
                   { name: project.project.displayName }
@@ -157,16 +156,16 @@ export function OrchestrationPlaybookScopePanel({
         >
           <Power />
           {selectedIsDirect
-            ? translate(
+            ? t(
                 'auto.components.settings.OrchestrationPlaybookScopePanel.8ee69f1152',
                 'Active here'
               )
             : staleDirect
-              ? translate(
+              ? t(
                   'auto.components.settings.OrchestrationPlaybookScopePanel.76d6e8f975',
                   'Reactivate latest revision'
                 )
-              : translate(
+              : t(
                   'auto.components.settings.OrchestrationPlaybookScopePanel.001f9dbf09',
                   'Activate here'
                 )}
@@ -175,11 +174,11 @@ export function OrchestrationPlaybookScopePanel({
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onDeactivate}>
             <PowerOff />
             {scope.kind === 'global'
-              ? translate(
+              ? t(
                   'auto.components.settings.OrchestrationPlaybookScopePanel.105498586d',
                   'Deactivate global policy'
                 )
-              : translate(
+              : t(
                   'auto.components.settings.OrchestrationPlaybookScopePanel.0a393a305a',
                   'Remove project override'
                 )}
@@ -187,22 +186,22 @@ export function OrchestrationPlaybookScopePanel({
         ) : null}
       </div>
       {dirty ? (
-        <p className="text-xs text-amber-600">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.cc1167ca9f',
             'Save changes before activation or preview.'
           )}
         </p>
       ) : manual ? (
-        <p className="text-xs text-amber-600">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.14457c80a9',
             'Manual playbooks can only be selected explicitly when starting a new Run.'
           )}
         </p>
       ) : staleDirect ? (
-        <p className="text-xs text-amber-600">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.f51ab703ac',
             'This scope still points to an older revision. Reactivate before starting a new Run.'
           )}
@@ -210,7 +209,7 @@ export function OrchestrationPlaybookScopePanel({
       ) : null}
       {scope.kind === 'project' ? (
         <p className="text-xs text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationPlaybookScopePanel.5f8754491d',
             'Project ID for CLI Runs:'
           )}{' '}
@@ -219,24 +218,24 @@ export function OrchestrationPlaybookScopePanel({
       ) : null}
       <p className="text-xs text-muted-foreground" data-testid="effective-playbook">
         {effectiveError
-          ? translate(
+          ? t(
               'auto.components.settings.OrchestrationPlaybookScopePanel.a122ce76cc',
               'Effective policy could not be resolved: {{error}}',
               { error: effectiveError }
             )
           : effective
-            ? translate(
+            ? t(
                 'auto.components.settings.OrchestrationPlaybookScopePanel.3ca372cead',
                 'Effective policy: {{name}} ({{source}})',
                 { name: effective.playbook.name, source: effectiveSourceLabel(effective.source) }
               )
-            : translate(
+            : t(
                 'auto.components.settings.OrchestrationPlaybookScopePanel.82c04cb345',
                 'No saved playbook is active for this scope.'
               )}
       </p>
       <p className="text-xs text-muted-foreground">
-        {translate(
+        {t(
           'auto.components.settings.OrchestrationPlaybookScopePanel.1bad71a9a7',
           'Activation changes only new Runs. Existing Runs keep their frozen policy snapshot.'
         )}

@@ -1,5 +1,5 @@
-import { projectHostSetupProjectionFromRepos } from '../../shared/project-host-setup-projection'
-import { makePaneKey } from '../../shared/stable-pane-id'
+import { projectHostSetupProjectionFromRepos } from '../../shared/project/host-setup/project-host-setup-projection'
+import { makePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import type {
   AgentTeamDraft,
   ResolvedTeamContext,
@@ -10,8 +10,11 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import { detectInstalledAgentsWithShellPathHydration } from '../preflight/agent-detection'
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
-import { folderWorkspaceKey, parseWorkspaceKey } from '../../shared/workspace-scope'
-import type { FolderWorkspace } from '../../shared/folder-workspace-types'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey
+} from '../../shared/workspace/identity/workspace-scope'
+import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 
 export async function buildTeamCatalogContext(
   runtime: OrcaRuntimeService

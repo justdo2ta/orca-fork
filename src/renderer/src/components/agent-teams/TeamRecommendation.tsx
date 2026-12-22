@@ -1,3 +1,4 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import {
@@ -7,7 +8,7 @@ import {
   type TeamProvider,
   type TeamRun
 } from '../../../../shared/agent-team-types'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   recommendAgentTeam,
   showAgentTeamRecommendation,
@@ -126,7 +127,7 @@ export function TeamRecommendation({
     try {
       const input = JSON.stringify({ context, draft, instruction, provider })
       if (pendingRequest.current?.input !== input) {
-        pendingRequest.current = { input, key: crypto.randomUUID() }
+        pendingRequest.current = { input, key: createNonSecureContextUuid() }
       }
       const validated = AgentTeamDraftSchema.safeParse(draft)
       const run = await recommendAgentTeam(target, {

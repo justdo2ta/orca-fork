@@ -1,6 +1,6 @@
-import type { ExecutionHostId } from '../../shared/execution-host'
-import { projectHostSetupProjectionFromRepos } from '../../shared/project-host-setup-projection'
-import type { Repo } from '../../shared/repo-types'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
+import { projectHostSetupProjectionFromRepos } from '../../shared/project/host-setup/project-host-setup-projection'
+import type { Repo } from '../../shared/repository/repo-types'
 
 export function buildOrchestrationProjectIdByRepoId(
   repos: readonly Repo[]

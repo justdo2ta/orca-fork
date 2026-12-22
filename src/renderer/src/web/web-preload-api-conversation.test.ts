@@ -1,15 +1,68 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
+import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import {
   RUNTIME_PROTOCOL_VERSION,
   MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION
-} from '../../../shared/protocol-version'
-import {
-  encodePairingCode,
-  installApi,
-  installBrowserGlobals,
-  writeStoredRuntimeEnvironment
-} from './web-preload-api-test-harness'
+} from '../../../shared/remote-runtime/protocol/protocol-version'
+import type { PreloadApi } from '../../../preload/api-types'
+
+type WebWindow = { api: PreloadApi }
+
+function installBrowserGlobals(): { window: WebWindow; storage: Map<string, string> } {
+  const storage = new Map<string, string>()
+  const windowStub = {
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => void storage.set(key, value),
+      removeItem: (key: string) => void storage.delete(key)
+    },
+    location: { protocol: 'http:', reload: vi.fn() },
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    atob: (value: string) => Buffer.from(value, 'base64').toString('binary'),
+    btoa: (value: string) => Buffer.from(value, 'binary').toString('base64')
+  }
+  vi.stubGlobal('window', windowStub)
+  vi.stubGlobal('navigator', { userAgent: 'Linux', hardwareConcurrency: 8 })
+  return { window: windowStub as unknown as WebWindow, storage }
+}
+
+function writeStoredRuntimeEnvironment(storage: Map<string, string>): void {
+  storage.set(
+    'orca.web.runtimeEnvironment.v1',
+    JSON.stringify({
+      id: 'web-env-1',
+      name: 'Test runtime',
+      createdAt: 1,
+      updatedAt: 1,
+      lastUsedAt: null,
+      runtimeId: null,
+      preferredEndpointId: 'ws-web-env-1',
+      endpoints: [
+        {
+          id: 'ws-web-env-1',
+          kind: 'websocket',
+          label: 'WebSocket',
+          endpoint: 'ws://127.0.0.1:1234',
+          deviceToken: 'token',
+          publicKeyB64: 'public-key'
+        }
+      ]
+    })
+  )
+}
+
+function encodePairingCode(publicKeyB64: string): string {
+  return Buffer.from(
+    JSON.stringify({
+      v: 2,
+      endpoint: 'wss://server.example:443',
+      deviceToken: 'server-token',
+      publicKeyB64
+    }),
+    'utf8'
+  ).toString('base64url')
+}
 
 describe('web home conversation API', () => {
   beforeEach(() => {
@@ -17,12 +70,12 @@ describe('web home conversation API', () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
-    vi.doUnmock('./web-runtime-client')
+    vi.doUnmock('./runtime/client/web-runtime-client')
   })
 
   function runtime(capabilities: string[], onStatus?: () => Promise<void>) {
     const calls: { method: string; params: unknown }[] = []
-    vi.doMock('./web-runtime-client', () => ({
+    vi.doMock('./runtime/client/web-runtime-client', () => ({
       WebRuntimeClient: class {
         async call(method: string, params?: unknown): Promise<RuntimeRpcResponse<unknown>> {
           calls.push({ method, params })
@@ -129,8 +182,10 @@ describe('web home conversation API', () => {
   })
 
   it('rejects an unpaired browser with an actionable error instead of resolving the fallback proxy', async () => {
-    const { api } = await installApi()
-    await expect(api.conversation.list()).rejects.toThrow('Pair this web client')
+    const globals = installBrowserGlobals()
+    const { installWebPreloadApi } = await import('./web-preload-api')
+    installWebPreloadApi()
+    await expect(globals.window.api.conversation.list()).rejects.toThrow('Pair this web client')
   })
 
   it('does not send to a replacement host after the capability probe', async () => {
@@ -143,7 +198,7 @@ describe('web home conversation API', () => {
     replaceOwner = async () => {
       await globals.window.api.runtimeEnvironments.addFromPairingCode({
         name: 'Replacement host',
-        pairingCode: encodePairingCode({ publicKeyB64: 'replacement-key' })
+        pairingCode: encodePairingCode('replacement-key')
       })
     }
     await expect(

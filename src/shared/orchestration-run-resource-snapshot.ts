@@ -5,7 +5,7 @@ import {
   AgentResourceKindSchema,
   AgentResourceRelativePathSchema
 } from './agent-resource-index'
-import { maskMcpSecretText } from './mcp-server-inspection'
+import { maskMcpSecretText } from './mcp/configuration/mcp-server-inspection'
 
 const SafeLabelSchema = secretSafeString(512)
 const SafeNameSchema = secretSafeString(256)

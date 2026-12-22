@@ -6,7 +6,7 @@ import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { OrchestrationResourceExecutionFields } from './OrchestrationResourceExecutionFields'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   binding: StageResourceBinding
@@ -42,16 +42,14 @@ export function OrchestrationResourceBindingFields({
   binding,
   onChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const providers = binding.kind === 'skill' ? SKILL_PROVIDERS : MCP_PROVIDERS
   return (
     <>
       <div className="grid gap-2 md:grid-cols-3">
         <div className="space-y-1">
           <Label>
-            {translate(
-              'auto.components.settings.OrchestrationResourceBindingEditor.scope',
-              'Scope'
-            )}
+            {t('auto.components.settings.OrchestrationResourceBindingEditor.scope', 'Scope')}
           </Label>
           <Select
             value={binding.selector.scope}
@@ -61,7 +59,7 @@ export function OrchestrationResourceBindingFields({
           >
             <SelectTrigger
               size="sm"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourceBindingEditor.scope',
                 'Scope'
               )}
@@ -70,19 +68,16 @@ export function OrchestrationResourceBindingFields({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="run-project">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.runProject',
                   'Run project'
                 )}
               </SelectItem>
               <SelectItem value="global">
-                {translate(
-                  'auto.components.settings.OrchestrationResourceBindingEditor.global',
-                  'Global'
-                )}
+                {t('auto.components.settings.OrchestrationResourceBindingEditor.global', 'Global')}
               </SelectItem>
               <SelectItem value="fixed-project">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationResourceBindingEditor.fixedProject',
                   'Fixed project'
                 )}
@@ -92,10 +87,7 @@ export function OrchestrationResourceBindingFields({
         </div>
         <div className="space-y-1">
           <Label>
-            {translate(
-              'auto.components.settings.OrchestrationResourceBindingEditor.provider',
-              'Provider'
-            )}
+            {t('auto.components.settings.OrchestrationResourceBindingEditor.provider', 'Provider')}
           </Label>
           <Select
             value={binding.selector.provider}
@@ -103,7 +95,7 @@ export function OrchestrationResourceBindingFields({
           >
             <SelectTrigger
               size="sm"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourceBindingEditor.provider',
                 'Provider'
               )}
@@ -121,7 +113,7 @@ export function OrchestrationResourceBindingFields({
         </div>
         <div className="space-y-1">
           <Label>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.logicalKey',
               'Resource name'
             )}
@@ -130,16 +122,16 @@ export function OrchestrationResourceBindingFields({
             value={binding.selector.logicalKey}
             placeholder={
               binding.kind === 'skill'
-                ? translate(
+                ? t(
                     'auto.components.settings.OrchestrationResourceBindingEditor.skillPlaceholder',
                     'skill-name'
                   )
-                : translate(
+                : t(
                     'auto.components.settings.OrchestrationResourceBindingEditor.mcpPlaceholder',
                     'server-name'
                   )
             }
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceBindingEditor.logicalKey',
               'Resource name'
             )}
@@ -152,14 +144,14 @@ export function OrchestrationResourceBindingFields({
       {binding.selector.scope === 'fixed-project' ? (
         <div className="space-y-1">
           <Label>
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceBindingEditor.projectId',
               'Fixed project ID'
             )}
           </Label>
           <Input
             value={binding.selector.projectId}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceBindingEditor.projectId',
               'Fixed project ID'
             )}

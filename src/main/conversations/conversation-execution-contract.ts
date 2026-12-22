@@ -4,7 +4,7 @@ import type {
   ConversationProject,
   ConversationTarget
 } from '../../shared/conversation-types'
-import type { TuiAgent } from '../../shared/tui-agent'
+import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { ConversationRepository } from './conversation-repository'
 import type { ConversationProjectContext } from './conversation-project-context'
 

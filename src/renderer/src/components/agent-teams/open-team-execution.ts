@@ -1,13 +1,14 @@
-import { callRuntimeRpc, type RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
-import type { RuntimeTerminalShow } from '../../../../shared/runtime-types'
-import { parseWorkspaceKey } from '../../../../shared/workspace-scope'
-import { toRuntimeExecutionHostId } from '../../../../shared/execution-host'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { RuntimeTerminalShow } from '../../../../shared/terminal/runtime/runtime-terminal-contracts'
+import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
   activateAndRevealFolderWorkspace,
   activateAndRevealWorktree
-} from '@/lib/worktree-activation'
-import { focusRuntimeTerminalSurface } from '@/runtime/sync-runtime-graph'
-import { focusTerminalTabSurface } from '@/lib/focus-terminal-tab-surface'
+} from '@/lib/workspace/activation/worktree-activation'
+import { focusRuntimeTerminalSurface } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
+import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { useAppStore } from '@/store'
 
 export async function openTeamExecution(

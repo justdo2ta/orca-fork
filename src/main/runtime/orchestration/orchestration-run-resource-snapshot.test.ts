@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { OrchestrationRunResourceSnapshotInput } from '../../../shared/orchestration-run-resource-snapshot'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../shared/orchestration-playbook-samples'
-import { OrchestrationDb } from './db'
+import { OrchestrationDb } from './db/orchestration-db'
 
 const temporaryDirectories: string[] = []
 

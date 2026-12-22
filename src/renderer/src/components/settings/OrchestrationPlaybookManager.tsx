@@ -4,11 +4,11 @@ import type { OrchestrationPlaybookScope } from '../../../../shared/orchestratio
 import { validateOrchestrationPlaybookPolicyAny } from '../../../../shared/orchestration-playbook-validation'
 import { useOrchestrationPlaybookRuntimeTarget } from '@/hooks/useOrchestrationPlaybookRuntimeTarget'
 import { useOrchestrationPlaybooks } from '@/hooks/useOrchestrationPlaybooks'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '../ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsBadge, SettingsSubsectionHeader } from './SettingsFormControls'
-import { buildSettingsProjectList } from './settings-project-list'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
+import { buildSettingsProjectList } from './navigation/settings-project-list'
 import {
   createPlaybookDraft,
   isPlaybookDraftDirty,
@@ -20,12 +20,13 @@ import { OrchestrationPlaybookTemplates } from './OrchestrationPlaybookTemplates
 import { OrchestrationUnreadablePlaybooks } from './OrchestrationUnreadablePlaybooks'
 import { OrchestrationPlaybookEditor } from './OrchestrationPlaybookEditor'
 import { useOrchestrationPlaybookManagerActions } from './useOrchestrationPlaybookManagerActions'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function OrchestrationPlaybookManager(): React.JSX.Element {
+  const t = useTranslate()
   const host = useOrchestrationPlaybookRuntimeTarget()
   const controller = useOrchestrationPlaybooks(host.target)
-  const repos = useAppStore((state) => state.repos)
+  const repos = useAppStoreKey('repos')
   const projects = useMemo(() => buildSettingsProjectList(repos), [repos])
   const editorTargetKeyRef = useRef(controller.targetKey)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -103,11 +104,11 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
   return (
     <div className="space-y-5 rounded-xl border border-border/70 bg-muted/10 p-4">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationPlaybookManager.e907324be0',
           'Orchestration playbooks'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookManager.85a36e24db',
           'Save, edit, preview, and activate Codex-led multi-agent policies.'
         )}
@@ -115,7 +116,7 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
           controller.availability === 'supported' ? (
             <Button type="button" size="sm" variant="outline" onClick={actions.createNew}>
               <Plus />
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookManager.a7f9a480c4',
                 'New playbook'
               )}
@@ -138,7 +139,7 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <h3 className="text-sm font-semibold">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookManager.eab28ee2c8',
                     'Saved playbooks'
                   )}
@@ -150,13 +151,13 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
                   <SelectTrigger
                     size="sm"
                     className="min-w-64"
-                    aria-label={translate(
+                    aria-label={t(
                       'auto.components.settings.OrchestrationPlaybookManager.2c655929af',
                       'Saved playbook'
                     )}
                   >
                     <SelectValue
-                      placeholder={translate(
+                      placeholder={t(
                         'auto.components.settings.OrchestrationPlaybookManager.5a9e7fce0e',
                         'Select a playbook'
                       )}
@@ -165,7 +166,7 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
                   <SelectContent align="end">
                     {savedPlaybooks.map((playbook) => (
                       <SelectItem key={playbook.id} value={playbook.id}>
-                        {translate(
+                        {t(
                           'auto.components.settings.OrchestrationPlaybookManager.03ba1dc598',
                           '{{name}} · revision {{revision}} · v{{version}}',
                           {
@@ -200,7 +201,7 @@ export function OrchestrationPlaybookManager(): React.JSX.Element {
               />
             ) : (
               <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationPlaybookManager.99a81ab89f',
                   'Create a playbook or customize one of the three samples above.'
                 )}

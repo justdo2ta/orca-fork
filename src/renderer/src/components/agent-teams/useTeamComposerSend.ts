@@ -1,4 +1,4 @@
-import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useRef } from 'react'
 import type { TeamInvoke } from './NativeTeamConversation'
 
 type SendContext = {
@@ -13,7 +13,7 @@ export function useTeamComposerSend(
   send: () => void,
   invoke: TeamInvoke | undefined,
   context: SendContext,
-  setDraft: Dispatch<SetStateAction<string>>
+  setDraft: (value: string) => void
 ) {
   const current = useRef(context)
   current.current = context

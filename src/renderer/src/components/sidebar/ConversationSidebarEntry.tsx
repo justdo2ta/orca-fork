@@ -1,14 +1,15 @@
 import { MessageSquare } from 'lucide-react'
-import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
-import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useOptionalConversationContext } from '@/components/conversation/ConversationProvider'
 
 export function ConversationSidebarEntry(): React.JSX.Element {
+  const t = useTranslate()
   const conversation = useOptionalConversationContext()
-  const setActiveWorktree = useAppStore((s) => s.setActiveWorktree)
-  const setActiveView = useAppStore((s) => s.setActiveView)
-  const active = useAppStore(
+  const active = useAppStoreFields(
+    ['activeView', 'activeWorktreeId', 'activePendingCreationId', 'pendingWorktreeCreations'],
     (s) =>
       s.activeView === 'terminal' &&
       s.activeWorktreeId === null &&
@@ -24,8 +25,8 @@ export function ConversationSidebarEntry(): React.JSX.Element {
           conversation.showConversations()
           return
         }
-        setActiveWorktree(null)
-        setActiveView('terminal')
+        appStoreActions.setActiveWorktree(null)
+        appStoreActions.setActiveView('terminal')
       }}
       aria-current={active ? 'page' : undefined}
       data-current={active ? 'true' : undefined}
@@ -40,7 +41,7 @@ export function ConversationSidebarEntry(): React.JSX.Element {
         className={cn('size-4 shrink-0', !active && 'text-worktree-sidebar-foreground/30')}
         aria-hidden
       />
-      <span className="flex-1">{translate('conversation.navigation', 'AI Chat')}</span>
+      <span className="flex-1">{t('conversation.navigation', 'AI Chat')}</span>
     </button>
   )
 }

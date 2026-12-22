@@ -1,77 +1,35 @@
-import { z } from 'zod'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
 import { getBuiltInOrchestrationPlaybook } from '../../../../shared/orchestration-playbook-catalog'
-import {
-  OrchestrationPlaybookPolicySchema,
-  OrchestrationPlaybookPolicyV2Schema,
-  OrchestrationPlaybookScopeSchema,
-  type OrchestrationRunPolicySnapshot
-} from '../../../../shared/orchestration-playbook-types'
+import type { OrchestrationRunPolicySnapshot } from '../../../../shared/orchestration-playbook-types'
 import { validateOrchestrationPlaybookPolicyAny } from '../../../../shared/orchestration-playbook-validation'
-import {
-  findOrchestrationResourceBindingReferences,
-  OrchestrationResourceReferenceQuerySchema
-} from '../../../../shared/orchestration-resource-references'
+import { findOrchestrationResourceBindingReferences } from '../../../../shared/orchestration-resource-references'
 import { buildRunPolicyGuidance } from '../../orchestration/run-policy-guidance'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
-import { defineMethod, type RpcMethod } from '../core'
-import { OptionalString, requiredString } from '../schemas'
+import { defineMethod } from '../core'
+import {
+  PlaybookActivateParams,
+  PlaybookActivateV2Params,
+  PlaybookCloneTemplateParams,
+  PlaybookDeactivateParams,
+  PlaybookDeleteParams,
+  PlaybookDeleteV2Params,
+  PlaybookListParams,
+  PlaybookPreviewParams,
+  PlaybookPromoteV2Params,
+  PlaybookResolveParams,
+  PlaybookResourceReferencesParams,
+  PlaybookSaveParams,
+  PlaybookSaveV2Params,
+  RunPolicyShowParams
+} from '../../../../shared/rpc-contract/orchestration/orchestration-playbooks-params'
 import { ORCHESTRATION_RESOURCE_PICKER_METHOD } from './orchestration-resource-picker-method'
 
-const EmptyParams = z.object({})
-const PlaybookSaveParams = z.object({
-  id: OptionalString,
-  expectedRevision: z.number().int().min(1).optional(),
-  name: requiredString('Missing playbook name'),
-  description: z.string().max(2_000).optional(),
-  sourceTemplateId: z.union([z.string().trim().min(1).max(512), z.null()]).optional(),
-  policy: OrchestrationPlaybookPolicySchema
-})
-const PlaybookCloneTemplateParams = z.object({
-  templateId: requiredString('Missing template ID'),
-  name: OptionalString
-})
-const PlaybookSaveV2Params = z.object({
-  id: OptionalString,
-  expectedRevision: z.number().int().min(0),
-  name: requiredString('Missing playbook name'),
-  description: z.string().max(2_000).optional(),
-  sourceTemplateId: z.union([z.string().trim().min(1).max(512), z.null()]).optional(),
-  policy: OrchestrationPlaybookPolicyV2Schema
-})
-const PlaybookPromoteV2Params = z.object({
-  id: requiredString('Missing playbook ID'),
-  expectedRevision: z.number().int().min(1),
-  name: OptionalString
-})
-const PlaybookDeleteParams = z.object({
-  id: requiredString('Missing playbook ID'),
-  expectedRevision: z.number().int().min(1).optional()
-})
-const PlaybookActivateParams = z.object({
-  id: requiredString('Missing playbook ID'),
-  expectedRevision: z.number().int().min(1).optional(),
-  scope: OrchestrationPlaybookScopeSchema
-})
-const PlaybookDeactivateParams = z.object({ scope: OrchestrationPlaybookScopeSchema })
-const PlaybookResolveParams = z
-  .object({
-    projectId: OptionalString,
-    playbookId: OptionalString,
-    expectedRevision: z.number().int().min(1).optional()
-  })
-  .refine((params) => params.expectedRevision === undefined || Boolean(params.playbookId), {
-    path: ['expectedRevision'],
-    message: 'expectedRevision requires playbookId.'
-  })
-const PlaybookPreviewParams = z.object({ id: requiredString('Missing playbook ID') })
-const RunPolicyShowParams = z.object({ runId: requiredString('Missing Run ID') })
-const PlaybookResourceReferencesParams = OrchestrationResourceReferenceQuerySchema
-
-export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
+export const ORCHESTRATION_PLAYBOOK_METHODS = [
   defineMethod({
     name: 'agentOrchestration.playbookList',
-    params: EmptyParams,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: PlaybookListParams,
     handler: (_params, { runtime }) => {
       const db = runtime.getOrchestrationDb()
       return {
@@ -87,6 +45,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookSaveV2',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookSaveV2Params,
     handler: (params, { runtime }) => ({
       playbook: runtime.getOrchestrationDb().saveOrchestrationPlaybookV2(params)
@@ -94,6 +54,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookPromoteV2',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookPromoteV2Params,
     handler: (params, { runtime }) => ({
       playbook: runtime.getOrchestrationDb().promoteOrchestrationPlaybookToV2(params)
@@ -101,6 +63,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookSave',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookSaveParams,
     handler: (params, { runtime }) => ({
       playbook: runtime.getOrchestrationDb().saveOrchestrationPlaybook(params)
@@ -108,7 +72,9 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookDeleteV2',
-    params: PlaybookDeleteParams.required({ expectedRevision: true }),
+    permission: 'workspace',
+    share: 'not-shared',
+    params: PlaybookDeleteV2Params,
     handler: (params, { runtime }) => ({
       deleted: runtime.getOrchestrationDb().deleteOrchestrationPlaybookV2({
         id: params.id,
@@ -118,6 +84,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookCloneTemplate',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookCloneTemplateParams,
     handler: (params, { runtime }) => {
       const template = getBuiltInOrchestrationPlaybook(params.templateId)
@@ -139,7 +107,9 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookActivateV2',
-    params: PlaybookActivateParams.required({ expectedRevision: true }),
+    permission: 'workspace',
+    share: 'not-shared',
+    params: PlaybookActivateV2Params,
     handler: (params, { runtime }) => ({
       assignment: runtime.getOrchestrationDb().setOrchestrationPlaybookAssignmentV2({
         scope: params.scope,
@@ -150,6 +120,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookDelete',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookDeleteParams,
     handler: (params, { runtime }) => ({
       deleted: runtime.getOrchestrationDb().deleteOrchestrationPlaybook(params)
@@ -157,6 +129,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookDeactivateV2',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookDeactivateParams,
     handler: (params, { runtime }) => ({
       deactivated: runtime.getOrchestrationDb().clearOrchestrationPlaybookAssignmentV2(params.scope)
@@ -164,6 +138,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookActivate',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookActivateParams,
     handler: (params, { runtime }) => ({
       assignment: runtime.getOrchestrationDb().setOrchestrationPlaybookAssignment({
@@ -175,6 +151,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookDeactivate',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookDeactivateParams,
     handler: (params, { runtime }) => ({
       deactivated: runtime.getOrchestrationDb().clearOrchestrationPlaybookAssignment(params.scope)
@@ -182,6 +160,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookResolve',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookResolveParams,
     handler: (params, { runtime }) => ({
       effective:
@@ -196,6 +176,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookPreview',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookPreviewParams,
     handler: (params, { runtime }) => {
       const playbook =
@@ -237,6 +219,8 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   }),
   defineMethod({
     name: 'agentOrchestration.playbookResourceReferences',
+    permission: 'workspace',
+    share: 'not-shared',
     params: PlaybookResourceReferencesParams,
     handler: (params, { runtime }) => {
       const db = runtime.getOrchestrationDb()
@@ -252,8 +236,10 @@ export const ORCHESTRATION_PLAYBOOK_METHODS: RpcMethod[] = [
   ORCHESTRATION_RESOURCE_PICKER_METHOD,
   defineMethod({
     name: 'agentOrchestration.runPolicyShow',
+    permission: 'workspace',
+    share: 'not-shared',
     params: RunPolicyShowParams,
     handler: (params, { runtime }) =>
       runtime.getOrchestrationDb().inspectRunOrchestrationPolicySnapshot(params.runId)
   })
-]
+] as const

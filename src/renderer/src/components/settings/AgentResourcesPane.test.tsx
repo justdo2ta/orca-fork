@@ -4,39 +4,42 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Project, ProjectHostSetup } from '../../../../shared/project-types'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 
-const projectRepo: Repo = {
-  id: 'repo-1',
-  path: '/workspace/repo-1',
-  displayName: 'Repo 1',
-  badgeColor: '#000000',
-  addedAt: 1,
-  executionHostId: 'local'
-}
+const { projectRepo, project, projectSetup } = vi.hoisted(() => {
+  const projectRepo: Repo = {
+    id: 'repo-1',
+    path: '/workspace/repo-1',
+    displayName: 'Repo 1',
+    badgeColor: '#000000',
+    addedAt: 1,
+    executionHostId: 'local'
+  }
 
-const project: Project = {
-  id: 'project-1',
-  displayName: 'Repo 1',
-  badgeColor: '#000000',
-  sourceRepoIds: ['repo-1'],
-  createdAt: 1,
-  updatedAt: 1
-}
+  const project: Project = {
+    id: 'project-1',
+    displayName: 'Repo 1',
+    badgeColor: '#000000',
+    sourceRepoIds: ['repo-1'],
+    createdAt: 1,
+    updatedAt: 1
+  }
 
-const projectSetup: ProjectHostSetup = {
-  id: 'setup-1',
-  projectId: project.id,
-  hostId: 'local',
-  repoId: projectRepo.id,
-  path: projectRepo.path,
-  displayName: projectRepo.displayName,
-  setupState: 'ready',
-  setupMethod: 'legacy-repo',
-  createdAt: 1,
-  updatedAt: 1
-}
+  const projectSetup: ProjectHostSetup = {
+    id: 'setup-1',
+    projectId: project.id,
+    hostId: 'local',
+    repoId: projectRepo.id,
+    path: projectRepo.path,
+    displayName: projectRepo.displayName,
+    setupState: 'ready',
+    setupMethod: 'legacy-repo',
+    createdAt: 1,
+    updatedAt: 1
+  }
+  return { projectRepo, project, projectSetup }
+})
 
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(() => Promise.resolve(true)),
@@ -74,39 +77,24 @@ vi.mock('@/hooks/useAgentResources', () => ({
   }
 }))
 
-vi.mock('@/components/confirmation-dialog-context', () => ({
+vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => mocks.confirm
 }))
 
-vi.mock('@/store', () => ({
-  useAppStore: (
-    selector: (state: {
-      repos: Repo[]
-      projects: Project[]
-      projectHostSetups: ProjectHostSetup[]
-      activeRepoId: string
-      worktreesByRepo: Record<string, unknown[]>
-      runtimeStatusByEnvironmentId: Map<string, unknown>
-      sshConnectionStates: Map<string, unknown>
-      sshStateByEnvironment: Map<string, unknown>
-      settingsProjectHostSelection: Record<string, string>
-      settingsProjectSetupSelection: Record<string, string>
-      setSettingsProjectHostSelection: typeof mocks.setHostSelection
-    }) => unknown
-  ) =>
-    selector({
-      repos: [projectRepo],
-      projects: [project],
-      projectHostSetups: [projectSetup],
-      activeRepoId: projectRepo.id,
-      worktreesByRepo: {},
-      runtimeStatusByEnvironmentId: new Map(),
-      sshConnectionStates: new Map(),
-      sshStateByEnvironment: new Map(),
-      settingsProjectHostSelection: {},
-      settingsProjectSetupSelection: {},
-      setSettingsProjectHostSelection: mocks.setHostSelection
-    })
+vi.mock('@/store', async () => ({
+  useAppStore: (await import('zustand')).create(() => ({
+    repos: [projectRepo],
+    projects: [project],
+    projectHostSetups: [projectSetup],
+    activeRepoId: projectRepo.id,
+    worktreesByRepo: {},
+    runtimeStatusByEnvironmentId: new Map(),
+    sshConnectionStates: new Map(),
+    sshStateByEnvironment: new Map(),
+    settingsProjectHostSelection: {},
+    settingsProjectSetupSelection: {},
+    setSettingsProjectHostSelection: mocks.setHostSelection
+  }))
 }))
 
 import { AgentResourcesPane } from './AgentResourcesPane'

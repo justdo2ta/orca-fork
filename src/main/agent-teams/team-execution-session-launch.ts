@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type {
   RuntimeCreateAgentSessionRequest,
   RuntimeCreateAgentSessionResult
-} from '../../shared/agent-session-host-authority'
+} from '../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TeamExecution, TeamMember, TeamRun } from '../../shared/agent-team-types'
-import { makePaneKey, parsePaneKey } from '../../shared/stable-pane-id'
+import { makePaneKey, parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 
 export function prepareTeamExecutionSessionLaunch(
   run: TeamRun,

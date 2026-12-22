@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TeamExecution, TeamRun } from '../../shared/agent-team-types'
-import type { NativeChatMessage } from '../../shared/native-chat-types'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import { TeamExecutionService, type TeamExecutionRuntime } from './team-execution-service'
 import { teamResultMarkers } from './team-execution-prompt'
 
@@ -254,9 +254,11 @@ describe('TeamExecutionService', () => {
     const run = await h.service.poll(h.run.id)
     const stopped = await h.service.stop(h.run.id)
     expect(stopped.status).toBe('stopped')
-    expect(h.runtime.sendTerminal).toHaveBeenCalledWith(run.executions[0].terminalHandle, {
-      interrupt: true
-    })
+    expect(h.runtime.sendTerminal).toHaveBeenCalledWith(
+      run.executions[0].terminalHandle,
+      { interrupt: true },
+      { inputKind: 'orchestration' }
+    )
     await h.service.poll(h.run.id)
     expect(h.runtime.createAgentSession).toHaveBeenCalledTimes(1)
   })

@@ -6,7 +6,7 @@ import {
   type OrchestrationPlaybookPolicyV2,
   type OrchestrationPlaybookValidationIssue
 } from './orchestration-playbook-types'
-import { maskMcpSecretText } from './mcp-server-inspection'
+import { maskMcpSecretText } from './mcp/configuration/mcp-server-inspection'
 
 const ALLOWED_TEMPLATE_VARIABLES = new Set([
   'run.objective',

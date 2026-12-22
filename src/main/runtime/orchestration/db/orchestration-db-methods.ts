@@ -1,19 +1,21 @@
+import type { AttemptObservationStoreMethods } from './attempt-observation-store'
+import type { BotGroupStoreDbMethods } from './bot-groups/bot-group-store-db'
 import type { CoordinatorRunStoreMethods } from './coordinator-runs/coordinator-run-store'
 import type { DecisionGateStoreMethods } from './decision-gates/decision-gate-store'
-import type { DispatchCapabilityMethods } from './dispatch-context/dispatch-capability'
 import type { DispatchCompletionMethods } from './dispatch-context/dispatch-completion'
 import type { DispatchContextStoreMethods } from './dispatch-context/dispatch-context-store'
+import type { DispatchProgressMethods } from './dispatch-context/dispatch-progress'
+import type { DispatchBriefMethods } from './dispatch-context/dispatch-brief'
+import type { DispatchLinksByIdMethods } from './dispatch-context/dispatch-links-by-id'
+import type { SessionPartyRowsMethods } from './worker-terminal/session-party-rows'
 import type { DispatchLookupMethods } from './dispatch-context/dispatch-lookup'
+import type { DispatchDepthMethods } from './dispatch-depth'
 import type { WorkerReportSettlementMethods } from './dispatch-context/worker-report-settlement'
-import type { FederatedDispatchStoreMethods } from './federation/federated-dispatch-store'
 import type { FederationRelayAckMethods } from './federation/federation-relay-ack'
-import type { FederationRelayEnqueueMethods } from './federation/federation-relay-enqueue'
-import type { FederationRelayImportMethods } from './federation/federation-relay-import'
-import type { FederationRelayItemMethods } from './federation/federation-relay-item'
-import type { RemoteDispatchAttachmentAuthorityMethods } from './federation/remote-dispatch-attachment-authority'
-import type { RemoteDispatchAttachmentCreateMethods } from './federation/remote-dispatch-attachment-create'
-import type { RemoteDispatchAttachmentStopMethods } from './federation/remote-dispatch-attachment-stop'
-import type { RemoteQuestionStoreMethods } from './federation/remote-question-store'
+import type { LegacyRemoteDbMethods } from '../legacy-remote/legacy-remote-db-methods'
+import type { LegacyRemoteHomeDbMethods } from '../legacy-remote-home/legacy-remote-home-db-methods'
+import type { PeerMailStoreMethods } from './federation/peer-mail-store'
+import type { PeerRunStoreMethods } from './peer-runs/peer-run-store'
 import type { LegacyAskOperationMethods } from './legacy/legacy-ask-operation'
 import type { LegacyCompatibilityCandidatesMethods } from './legacy/legacy-compatibility-candidates'
 import type { LegacyCompatibilityPrincipalsMethods } from './legacy/legacy-compatibility-principals'
@@ -26,15 +28,23 @@ import type { LegacyReplyOperationMethods } from './legacy/legacy-reply-operatio
 import type { LegacyWorkerCompletionMethods } from './legacy/legacy-worker-completion'
 import type { DirectMailboxRoutingMethods } from './messages/direct-mailbox-routing'
 import type { ForeignDirectMailboxRoutingMethods } from './messages/foreign-direct-mailbox-routing'
+import type { MailboxPointerEnterStateMethods } from './messages/mailbox-pointer-enter-state'
 import type { MessageInboxMethods } from './messages/message-inbox'
+import type { BotRequestStoreMethods } from './bot-requests/bot-request-store'
+import type { BotConversationActsForMethods } from './bot-requests/bot-conversation-acts-for-store'
+import type { BotRunResendMethods } from './bot-requests/bot-run-resend-store'
+import type { BotRequestOutcomeMethods } from './bot-requests/bot-request-outcomes'
 import type { MessageInsertMethods } from './messages/message-insert'
+import type { RoleMailboxDeliveryMethods } from './messages/role-mailbox-delivery'
 import type { MutationReceiptStoreMethods } from './mutation-receipts/mutation-receipt-store'
+import type { LifecycleTransitionMethods } from './lifecycle-transition'
 import type { OrchestrationPlaybookAssignmentStoreMethods } from './playbooks/playbook-assignment-store'
 import type { OrchestrationPlaybookStoreMethods } from './playbooks/playbook-store'
 import type { OrchestrationPlaybookV2AssignmentStoreMethods } from './playbooks/playbook-v2-assignment-store'
 import type { OrchestrationPlaybookV2PromotionMethods } from './playbooks/playbook-v2-promotion'
 import type { OrchestrationPlaybookV2StoreMethods } from './playbooks/playbook-v2-store'
 import type { OrchestrationRunPolicySnapshotStoreMethods } from './playbooks/run-policy-snapshot-store'
+import type { RunResourceSnapshotStoreMethods } from './runs/run-resource-snapshot-store'
 import type { QuestionThreadsMethods } from './questions/question-threads'
 import type { OrchestrationResetMethods } from './reset/orchestration-reset'
 import type { RunBindingMethods } from './runs/run-binding'
@@ -42,7 +52,6 @@ import type { RunCoordinatorMailRoutingMethods } from './runs/run-coordinator-ma
 import type { RunCreateMethods } from './runs/run-create'
 import type { RunDeliveryMethods } from './runs/run-delivery'
 import type { RunLookupMethods } from './runs/run-lookup'
-import type { RunResourceSnapshotStoreMethods } from './runs/run-resource-snapshot-store'
 import type { LegacyCoordinatorMailTakeoverMethods } from './runs/legacy-coordinator-mail-takeover'
 import type { AdoptLegacyRunMethods } from './schema/adopt-legacy-run'
 import type { BackfillLegacyQuestionThreadsMethods } from './schema/backfill-legacy-question-threads'
@@ -52,7 +61,6 @@ import type { SchemaMigrateMethods } from './schema/migrate'
 import type { SchemaColumnProbesMethods } from './schema/schema-column-probes'
 import type { TaskStoreMethods } from './tasks/task-store'
 import type { TaskStatusTransitionMethods } from './tasks/task-status-transition'
-import type { FederatedWorkerStartReconcileMethods } from './worker-dispatch/federated-worker-start-reconcile'
 import type { WorkerDispatchAbandonMethods } from './worker-dispatch/worker-dispatch-abandon'
 import type { WorkerDispatchAuthorityMethods } from './worker-dispatch/worker-dispatch-authority'
 import type { WorkerDispatchOutcomeMethods } from './worker-dispatch/worker-dispatch-outcome'
@@ -61,24 +69,36 @@ import type { WorkerDispatchStartMethods } from './worker-dispatch/worker-dispat
 import type { WorkerDispatchStopMethods } from './worker-dispatch/worker-dispatch-stop'
 import type { WorkerTerminalRecoveryMethods } from './worker-dispatch/worker-terminal-recovery'
 import type { WorkerTerminalArchiveMethods } from './worker-terminal/worker-terminal-archive'
+import type { WorkerTerminalAutoReleaseMethods } from './worker-terminal/worker-terminal-auto-release'
 import type { WorkerTerminalListingMethods } from './worker-terminal/worker-terminal-listing'
 import type { WorkerTerminalReleaseMethods } from './worker-terminal/worker-terminal-release'
+import type { StructuredMailSendStoreMethods } from './messages/structured-mail-send-store'
+import type { MailWakeAttemptStoreMethods } from './messages/mail-wake-attempt-store'
 import type { WorkerTerminalResourceStoreMethods } from './worker-terminal/worker-terminal-resource-store'
 import type { WorkerTerminalTransferMethods } from './worker-terminal/worker-terminal-transfer'
 
-export type OrchestrationDbMethods = CreateTablesMethods &
+export type OrchestrationDbMethods = AttemptObservationStoreMethods &
+  BotGroupStoreDbMethods &
+  BotRequestStoreMethods &
+  BotConversationActsForMethods &
+  BotRunResendMethods &
+  MailWakeAttemptStoreMethods &
+  BotRequestOutcomeMethods &
+  CreateTablesMethods &
   SchemaMigrateMethods &
   SchemaColumnProbesMethods &
   MigrateLegacyContractStorageMethods &
   BackfillLegacyQuestionThreadsMethods &
   AdoptLegacyRunMethods &
   MutationReceiptStoreMethods &
+  LifecycleTransitionMethods &
   OrchestrationPlaybookStoreMethods &
   OrchestrationPlaybookAssignmentStoreMethods &
   OrchestrationPlaybookV2StoreMethods &
   OrchestrationPlaybookV2PromotionMethods &
   OrchestrationPlaybookV2AssignmentStoreMethods &
   OrchestrationRunPolicySnapshotStoreMethods &
+  RunResourceSnapshotStoreMethods &
   LegacyCompatibilityPrincipalsMethods &
   LegacyCompatibilityCandidatesMethods &
   LegacyWorkerCompletionMethods &
@@ -92,12 +112,13 @@ export type OrchestrationDbMethods = CreateTablesMethods &
   RunCreateMethods &
   RunBindingMethods &
   RunLookupMethods &
-  RunResourceSnapshotStoreMethods &
   RunCoordinatorMailRoutingMethods &
   LegacyCoordinatorMailTakeoverMethods &
   RunDeliveryMethods &
   MessageInsertMethods &
+  RoleMailboxDeliveryMethods &
   MessageInboxMethods &
+  MailboxPointerEnterStateMethods &
   DirectMailboxRoutingMethods &
   ForeignDirectMailboxRoutingMethods &
   QuestionThreadsMethods &
@@ -107,28 +128,29 @@ export type OrchestrationDbMethods = CreateTablesMethods &
   WorkerDispatchStageMethods &
   WorkerDispatchAuthorityMethods &
   WorkerDispatchOutcomeMethods &
-  FederatedWorkerStartReconcileMethods &
   WorkerTerminalRecoveryMethods &
   WorkerDispatchStopMethods &
   WorkerDispatchAbandonMethods &
-  FederatedDispatchStoreMethods &
-  RemoteDispatchAttachmentCreateMethods &
-  RemoteDispatchAttachmentAuthorityMethods &
-  RemoteDispatchAttachmentStopMethods &
-  FederationRelayEnqueueMethods &
+  LegacyRemoteHomeDbMethods &
+  LegacyRemoteDbMethods &
   FederationRelayAckMethods &
-  FederationRelayImportMethods &
-  RemoteQuestionStoreMethods &
-  FederationRelayItemMethods &
+  PeerMailStoreMethods &
+  PeerRunStoreMethods &
+  StructuredMailSendStoreMethods &
   WorkerTerminalResourceStoreMethods &
   WorkerTerminalTransferMethods &
   WorkerTerminalReleaseMethods &
   WorkerTerminalArchiveMethods &
+  WorkerTerminalAutoReleaseMethods &
   WorkerTerminalListingMethods &
   DispatchContextStoreMethods &
-  DispatchCapabilityMethods &
+  DispatchLinksByIdMethods &
+  SessionPartyRowsMethods &
   DispatchLookupMethods &
+  DispatchDepthMethods &
   DispatchCompletionMethods &
+  DispatchProgressMethods &
+  DispatchBriefMethods &
   WorkerReportSettlementMethods &
   DecisionGateStoreMethods &
   CoordinatorRunStoreMethods &

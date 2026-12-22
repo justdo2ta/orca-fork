@@ -1,8 +1,8 @@
 import { AlertCircle, Loader2, Square } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
-import { getAgentCatalog } from '@/lib/agent-catalog'
-import { translate } from '@/i18n/i18n'
+import { cn } from '@/lib/class-names'
+import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+import { useTranslate } from '@/i18n/use-translate'
 import { ConversationSessionMenu, type ConversationSessionAction } from './ConversationSessionMenu'
 import type { ConversationSummary } from '../../../../shared/conversation-types'
 
@@ -19,30 +19,29 @@ export function ConversationSessionRow({
   onSelect: (id: string) => void
   onAction: (action: ConversationSessionAction) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const agent = getAgentCatalog().find((candidate) => candidate.id === session.agentId)
   const target =
-    session.target.kind === 'general'
-      ? translate('conversation.general', 'General')
-      : session.targetLabel
+    session.target.kind === 'general' ? t('conversation.general', 'General') : session.targetLabel
   let status: { icon: typeof AlertCircle; label: string; spinning?: boolean } | undefined
   if (session.executionVerdict === 'unverifiable') {
     status = {
       icon: AlertCircle,
-      label: translate('conversation.historyStateUnknown', 'State unavailable')
+      label: t('conversation.historyStateUnknown', 'State unavailable')
     }
   } else if (session.status === 'working') {
     status = {
       icon: Loader2,
-      label: translate('conversation.historyResponding', 'Responding'),
+      label: t('conversation.historyResponding', 'Responding'),
       spinning: true
     }
   } else if (session.status === 'failed') {
     status = {
       icon: AlertCircle,
-      label: translate('conversation.historyFailed', 'Response failed')
+      label: t('conversation.historyFailed', 'Response failed')
     }
   } else if (session.status === 'stopped') {
-    status = { icon: Square, label: translate('conversation.historyStopped', 'Stopped') }
+    status = { icon: Square, label: t('conversation.historyStopped', 'Stopped') }
   }
   const StatusIcon = status?.icon
   return (

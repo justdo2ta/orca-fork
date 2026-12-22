@@ -1,7 +1,10 @@
-import { migrateMutationReceiptCapacity } from '../../mutation-receipt-capacity'
-import { DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL } from '../pane-key-match'
+import { migrateMutationReceiptCapacity } from '../mutation-receipts/mutation-receipt-capacity'
+import {
+  DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL,
+  REMOTE_ATTACHMENT_PANE_KEY_MATCH_SUFFIX_SQL
+} from '../pane-key-match'
 import type { OrchestrationDb } from '../orchestration-db'
-import { createPlaybookTablesSql } from './create-playbook-tables-sql'
+import { potentiallyLiveRemoteAttachmentSql } from '../federation/remote-attachment-liveness'
 
 export function applySchemaMigrationsV13ToV30(this: OrchestrationDb, current: number): void {
   if (current < 13 && !this.hasColumn('worker_dispatches', 'runtime_epoch')) {
@@ -152,14 +155,59 @@ export function applySchemaMigrationsV13ToV30(this: OrchestrationDb, current: nu
         );
       `)
   }
-  // Why a column and not a parsed `last_failure`: an operator close and a crash
-  // used to write the same sentence, so post-mortem tooling had to reconcile
-  // against external logs to tell them apart (STA-4603).
+  // Operator close and crash shared diagnostic text; persist termination_reason for reliable attribution (STA-4603).
   if (current < 29 && !this.hasColumn('dispatch_contexts', 'termination_reason')) {
     this.db.exec('ALTER TABLE dispatch_contexts ADD COLUMN termination_reason TEXT')
   }
   if (current < 30) {
-    this.db.exec(createPlaybookTablesSql())
+    if (!this.hasColumn('dispatch_contexts', 'depth')) {
+      this.db.exec('ALTER TABLE dispatch_contexts ADD COLUMN depth INTEGER NOT NULL DEFAULT 1')
+    }
+    if (!this.hasColumn('remote_dispatch_attachments', 'depth')) {
+      this.db.exec(
+        'ALTER TABLE remote_dispatch_attachments ADD COLUMN depth INTEGER NOT NULL DEFAULT 1'
+      )
+    }
+    // Recreate partial indexes because IF NOT EXISTS cannot widen their old predicates.
+    this.db.exec(`
+        DROP INDEX IF EXISTS idx_remote_dispatch_attachments_active_pane;
+        DROP INDEX IF EXISTS idx_remote_dispatch_attachments_active_pane_suffix;
+        CREATE INDEX IF NOT EXISTS idx_remote_dispatch_attachments_active_pane
+          ON remote_dispatch_attachments(pane_key)
+          WHERE ${potentiallyLiveRemoteAttachmentSql()};
+        CREATE INDEX IF NOT EXISTS idx_remote_dispatch_attachments_active_pane_suffix
+          ON remote_dispatch_attachments(${REMOTE_ATTACHMENT_PANE_KEY_MATCH_SUFFIX_SQL})
+          WHERE ${potentiallyLiveRemoteAttachmentSql()}
+            AND pane_key IS NOT NULL;
+      `)
+  }
+  if (current < 31) {
+    const dispatchColumns = [
+      ['retry_of_dispatch_id', 'TEXT'],
+      ['creator_dispatch_id', 'TEXT'],
+      ['host_scope', 'TEXT']
+    ] as const
+    for (const [column, definition] of dispatchColumns) {
+      if (!this.hasColumn('dispatch_contexts', column)) {
+        this.db.exec(`ALTER TABLE dispatch_contexts ADD COLUMN ${column} ${definition}`)
+      }
+    }
+    for (const column of ['endpoint_id', 'endpoint_incarnation'] as const) {
+      if (!this.hasColumn('worker_terminal_resources', column)) {
+        this.db.exec(`ALTER TABLE worker_terminal_resources ADD COLUMN ${column} TEXT`)
+      }
+    }
+  }
+  if (current < 32) {
+    const resourceColumns = [
+      ['recovery_attempt_count', 'INTEGER NOT NULL DEFAULT 0'],
+      ['last_recovery_at', 'TEXT']
+    ] as const
+    for (const [column, definition] of resourceColumns) {
+      if (!this.hasColumn('worker_terminal_resources', column)) {
+        this.db.exec(`ALTER TABLE worker_terminal_resources ADD COLUMN ${column} ${definition}`)
+      }
+    }
   }
   this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_dispatch_assignee_pane_leaf

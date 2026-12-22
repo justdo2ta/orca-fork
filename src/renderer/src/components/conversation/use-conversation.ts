@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import type { ConversationApi } from '../../../../shared/conversation-types'
-import type { TuiAgent } from '../../../../shared/tui-agent'
+import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { ConversationController } from './conversation-controller'
 import { createOwnerState, type ConversationOwnerState } from './conversation-controller-state'
 

@@ -4,8 +4,8 @@ import {
   type AgentResourceCategory,
   type AgentResourceFile
 } from './agent-resource-files'
-import { SettingsBadge } from './SettingsFormControls'
-import { cn } from '@/lib/utils'
+import { SettingsBadge } from './form-controls/SettingsFormControls'
+import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 
 export function getAgentResourceCategoryLabel(category: AgentResourceCategory): string {

@@ -1,3 +1,4 @@
+import { createNonSecureContextUuid } from './identifiers/non-secure-context-uuid'
 import type { AgentTeamDraft, TeamBinding, TeamMember, TeamProvider } from './agent-team-types'
 
 const PERSONAS = [
@@ -27,7 +28,7 @@ const PERSONAS = [
 export function createTeamMember(index: number, provider: TeamProvider = 'codex'): TeamMember {
   const sample = PERSONAS[index % PERSONAS.length]
   return {
-    memberId: crypto.randomUUID(),
+    memberId: createNonSecureContextUuid(),
     provider,
     model: '',
     kind: index === 0 ? 'main' : 'sub',

@@ -1,8 +1,9 @@
 import { chmod, copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test, expect } from './helpers/orca-app'
-import { ALL_TUI_AGENTS } from '../../src/shared/tui-agent-display-names'
+import { expect } from '@playwright/test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { ALL_TUI_AGENTS } from '../../src/shared/agent-launch/catalog/tui-agent-display-names'
 
 test.use({ seedTestRepo: false, orcaAppExtraEnv: { ELECTRON_RENDERER_URL: '' } })
 
@@ -281,12 +282,13 @@ test('home conversations run without a project and can search registered folders
 test.describe('fresh profile conversations', () => {
   test.use({ dismissOnboarding: false })
 
-  test('onboarding can open conversations before adding any project', async ({
+  test('onboarding can open conversations before choosing any project', async ({
     orcaPage
   }, testInfo) => {
     await orcaPage.evaluate(() => window.__store!.getState().updateSettings({ uiLanguage: 'en' }))
+    await orcaPage.getByRole('button', { name: /^Continue/ }).click()
     await expect(orcaPage.getByRole('heading', { name: /Pick your default agent/i })).toBeVisible()
-    await orcaPage.getByRole('button', { name: 'Codex codex', exact: true }).click()
+    await orcaPage.getByRole('button', { name: 'Codex', exact: true }).click()
     await orcaPage
       .getByRole('button', { name: 'Start chatting without a project', exact: true })
       .click()
@@ -296,9 +298,8 @@ test.describe('fresh profile conversations', () => {
     await expect(home.getByRole('combobox', { name: 'Agent', exact: true })).toContainText('Codex')
     await expect(home.getByRole('textbox', { name: 'Question', exact: true })).toBeVisible()
     await home.getByRole('button', { name: 'General', exact: true }).click()
-    await expect(
-      orcaPage.getByText('No matching projects. You can ask a general question.').first()
-    ).toBeVisible()
+    // 새 프로필에는 기본 Home 프로젝트만 있고, 선택하지 않아도 질문할 수 있다.
+    await expect(orcaPage.getByText('No project required')).toBeVisible()
     await orcaPage.keyboard.press('Escape')
     await orcaPage.screenshot({
       path: testInfo.outputPath('fresh-profile-conversation-home.png'),

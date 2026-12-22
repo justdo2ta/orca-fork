@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { toast } from 'sonner'
 import type { OrchestrationPlaybookScope } from '../../../../shared/orchestration-playbook-types'
-import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { OrchestrationPlaybooksController } from '@/hooks/useOrchestrationPlaybooks'
 import {
   createPlaybookDraft,
@@ -14,7 +14,7 @@ import {
 import { reportOrchestrationPlaybookActionFailure } from './orchestration-playbook-action-error'
 import { useOrchestrationPlaybookReloadAction } from './useOrchestrationPlaybookReloadAction'
 import { useOrchestrationUnreadablePlaybookActions } from './useOrchestrationUnreadablePlaybookActions'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Args = {
   controller: OrchestrationPlaybooksController
@@ -39,6 +39,7 @@ export function useOrchestrationPlaybookManagerActions({
   setSelectedId,
   setDraft
 }: Args) {
+  const t = useTranslate()
   const confirm = useConfirmationDialog()
   const reportFailure = reportOrchestrationPlaybookActionFailure
   const unreadableActions = useOrchestrationUnreadablePlaybookActions(controller)
@@ -58,7 +59,7 @@ export function useOrchestrationPlaybookManagerActions({
     setSelectedId(null)
     setDraft({
       ...createPlaybookDraft(template),
-      name: translate(
+      name: t(
         'auto.components.settings.OrchestrationPlaybookManager.a367ac9b26',
         'Untitled Codex playbook'
       ),
@@ -74,7 +75,7 @@ export function useOrchestrationPlaybookManagerActions({
         setSelectedId(playbook.id)
         setDraft(createPlaybookDraft(playbook))
         toast.success(
-          translate(
+          t(
             'auto.components.settings.OrchestrationPlaybookManager.22c3ecda21',
             'Sample copied to saved playbooks.'
           )
@@ -96,10 +97,7 @@ export function useOrchestrationPlaybookManagerActions({
         setSelectedId(playbook.id)
         setDraft(createPlaybookDraft(playbook))
         toast.success(
-          translate(
-            'auto.components.settings.OrchestrationPlaybookManager.a4873c3747',
-            'Playbook saved.'
-          )
+          t('auto.components.settings.OrchestrationPlaybookManager.a4873c3747', 'Playbook saved.')
         )
       })
       .catch(reportFailure)
@@ -111,15 +109,15 @@ export function useOrchestrationPlaybookManagerActions({
     }
     const source = selected
     void confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.OrchestrationPlaybookManager.promoteV2Title',
         'Create a resource-enabled copy?'
       ),
-      description: translate(
+      description: t(
         'auto.components.settings.OrchestrationPlaybookManager.promoteV2Description',
         'The current v1 playbook remains unchanged. Orca creates a separate v2 copy for stage resources and access claims.'
       ),
-      confirmLabel: translate(
+      confirmLabel: t(
         'auto.components.settings.OrchestrationPlaybookManager.promoteV2Confirm',
         'Create v2 copy'
       )
@@ -132,7 +130,7 @@ export function useOrchestrationPlaybookManagerActions({
           setSelectedId(playbook.id)
           setDraft(createPlaybookDraft(playbook))
           toast.success(
-            translate(
+            t(
               'auto.components.settings.OrchestrationPlaybookManager.promoteV2Success',
               'Resource-enabled copy created.'
             )
@@ -148,26 +146,23 @@ export function useOrchestrationPlaybookManagerActions({
     }
     const playbook = selected
     void confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.OrchestrationPlaybookManager.bbdc37f8dd',
         'Delete “{{name}}”?',
         { name: playbook.name }
       ),
       description:
         assignmentCount > 0
-          ? translate(
+          ? t(
               'auto.components.settings.OrchestrationPlaybookManager.7cf17f577f',
               'This also removes {{count}} scope assignments. Existing Runs keep their frozen snapshots.',
               { count: assignmentCount }
             )
-          : translate(
+          : t(
               'auto.components.settings.OrchestrationPlaybookManager.10d2cb5f52',
               'Existing Runs keep their frozen snapshots.'
             ),
-      confirmLabel: translate(
-        'auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc',
-        'Delete'
-      ),
+      confirmLabel: t('auto.components.settings.OrchestrationPlaybookManager.f6fdbe48dc', 'Delete'),
       confirmVariant: 'destructive'
     })
       .then((accepted) => {
@@ -181,7 +176,7 @@ export function useOrchestrationPlaybookManagerActions({
           setSelectedId(null)
           setDraft(null)
           toast.success(
-            translate(
+            t(
               'auto.components.settings.OrchestrationPlaybookManager.8046eb2135',
               'Playbook deleted.'
             )
@@ -195,32 +190,29 @@ export function useOrchestrationPlaybookManagerActions({
     const global = scope.kind === 'global'
     void confirm({
       title: global
-        ? translate(
+        ? t(
             'auto.components.settings.OrchestrationPlaybookManager.30e22e5f4e',
             'Deactivate the global policy?'
           )
-        : translate(
+        : t(
             'auto.components.settings.OrchestrationPlaybookManager.7435cc659e',
             'Remove this project override?'
           ),
       description: global
-        ? translate(
+        ? t(
             'auto.components.settings.OrchestrationPlaybookManager.8bf0541e34',
             'All projects on this host will fall back to project-specific assignments or repository and agent defaults. Existing Runs are unchanged.'
           )
-        : translate(
+        : t(
             'auto.components.settings.OrchestrationPlaybookManager.c9f50857a8',
             'New Runs for this project will fall back to the global policy or repository and agent defaults. Existing Runs are unchanged.'
           ),
       confirmLabel: global
-        ? translate(
+        ? t(
             'auto.components.settings.OrchestrationPlaybookManager.ab644d646e',
             'Deactivate global policy'
           )
-        : translate(
-            'auto.components.settings.OrchestrationPlaybookManager.e2ebd104c3',
-            'Remove override'
-          )
+        : t('auto.components.settings.OrchestrationPlaybookManager.e2ebd104c3', 'Remove override')
     })
       .then((accepted) =>
         accepted

@@ -9,7 +9,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ConversationApi, ConversationProject } from '../../../../shared/conversation-types'
 
 export function ConversationProjectPicker({
@@ -25,6 +25,7 @@ export function ConversationProjectPicker({
   disabled: boolean
   onSelect: (project: ConversationProject | null) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [projects, setProjects] = useState<ConversationProject[]>([])
@@ -77,7 +78,7 @@ export function ConversationProjectPicker({
         >
           <FolderSearch />
           <span className="truncate">
-            {label ?? selected?.label ?? translate('conversation.general', 'General')}
+            {label ?? selected?.label ?? t('conversation.general', 'General')}
           </span>
         </Button>
       </PopoverTrigger>
@@ -86,10 +87,7 @@ export function ConversationProjectPicker({
           <CommandInput
             value={query}
             onValueChange={setQuery}
-            placeholder={translate(
-              'conversation.searchProjects',
-              'Search projects, paths or hosts…'
-            )}
+            placeholder={t('conversation.searchProjects', 'Search projects, paths or hosts…')}
           />
           <CommandList>
             <CommandItem
@@ -100,15 +98,15 @@ export function ConversationProjectPicker({
               }}
             >
               {!selected && <Check className="size-3.5" />}
-              {translate('conversation.general', 'General')}
+              {t('conversation.general', 'General')}
               <span className="text-xs text-muted-foreground">
-                {translate('conversation.noProject', 'No project required')}
+                {t('conversation.noProject', 'No project required')}
               </span>
             </CommandItem>
             {loading && (
               <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
-                {translate('conversation.loadingProjects', 'Loading projects…')}
+                {t('conversation.loadingProjects', 'Loading projects…')}
               </div>
             )}
             {error && (
@@ -118,14 +116,14 @@ export function ConversationProjectPicker({
             )}
             {!loading && !error && projects.length === 0 && (
               <p className="p-3 text-xs text-muted-foreground">
-                {translate(
+                {t(
                   'conversation.noProjects',
                   'No matching projects. You can ask a general question.'
                 )}
               </p>
             )}
             <CommandEmpty>
-              {translate(
+              {t(
                 'conversation.noProjects',
                 'No matching projects. You can ask a general question.'
               )}

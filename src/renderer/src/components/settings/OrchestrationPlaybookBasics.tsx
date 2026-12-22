@@ -2,8 +2,9 @@ import type { OrchestrationPlaybookDraft } from './orchestration-playbook-draft'
 import { Input } from '../ui/input'
 import { Textarea } from '../ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsBadge, SettingsRow } from './SettingsFormControls'
+import { SettingsBadge, SettingsRow } from './form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   draft: OrchestrationPlaybookDraft
@@ -32,22 +33,23 @@ function activationDescription(
 }
 
 export function OrchestrationPlaybookBasics({ draft, onChange }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="space-y-1">
       <SettingsRow
         alignTop
-        label={translate(
+        label={t(
           'auto.components.settings.OrchestrationPlaybookBasics.e3c55f7e8a',
           'Name and purpose'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookBasics.613951e32c',
           'Use a name your team can recognize when activating a project policy.'
         )}
         control={
           <div className="w-80 max-w-[44vw] space-y-2">
             <Input
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationPlaybookBasics.9d830f6b57',
                 'Playbook name'
               )}
@@ -56,7 +58,7 @@ export function OrchestrationPlaybookBasics({ draft, onChange }: Props): React.J
               onChange={(event) => onChange({ ...draft, name: event.target.value })}
             />
             <Textarea
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationPlaybookBasics.e8cd95093c',
                 'Playbook description'
               )}
@@ -69,22 +71,19 @@ export function OrchestrationPlaybookBasics({ draft, onChange }: Props): React.J
         }
       />
       <SettingsRow
-        label={translate(
-          'auto.components.settings.OrchestrationPlaybookBasics.25779dbd5e',
-          'Coordinator'
-        )}
-        description={translate(
+        label={t('auto.components.settings.OrchestrationPlaybookBasics.25779dbd5e', 'Coordinator')}
+        description={t(
           'auto.components.settings.OrchestrationPlaybookBasics.ccd2eb18a0',
           'Codex owns planning, integration, and the final decision.'
         )}
         control={
           <SettingsBadge tone="accent">
-            {translate('auto.components.settings.OrchestrationPlaybookBasics.9702329488', 'Codex')}
+            {t('auto.components.settings.OrchestrationPlaybookBasics.9702329488', 'Codex')}
           </SettingsBadge>
         }
       />
       <SettingsRow
-        label={translate(
+        label={t(
           'auto.components.settings.OrchestrationPlaybookBasics.7a1451c10e',
           'Activation behavior'
         )}
@@ -101,29 +100,20 @@ export function OrchestrationPlaybookBasics({ draft, onChange }: Props): React.J
             </SelectTrigger>
             <SelectContent align="end">
               <SelectItem value="adaptive">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.98f1370821',
-                  'Adaptive'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.98f1370821', 'Adaptive')}
               </SelectItem>
               <SelectItem value="always">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.75f9550a73',
-                  'Always'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.75f9550a73', 'Always')}
               </SelectItem>
               <SelectItem value="manual">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.89c460a36a',
-                  'Manual'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.89c460a36a', 'Manual')}
               </SelectItem>
             </SelectContent>
           </Select>
         }
       />
       <SettingsRow
-        label={translate(
+        label={t(
           'auto.components.settings.OrchestrationPlaybookBasics.927790721d',
           'Codex reasoning effort'
         )}
@@ -147,28 +137,19 @@ export function OrchestrationPlaybookBasics({ draft, onChange }: Props): React.J
             </SelectTrigger>
             <SelectContent align="end">
               <SelectItem value="default">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationPlaybookBasics.11b5366bfa',
                   'Account default'
                 )}
               </SelectItem>
               <SelectItem value="low">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.53cced8d28',
-                  'Low'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.53cced8d28', 'Low')}
               </SelectItem>
               <SelectItem value="medium">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.0827416b95',
-                  'Medium'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.0827416b95', 'Medium')}
               </SelectItem>
               <SelectItem value="high">
-                {translate(
-                  'auto.components.settings.OrchestrationPlaybookBasics.2ab197da03',
-                  'High'
-                )}
+                {t('auto.components.settings.OrchestrationPlaybookBasics.2ab197da03', 'High')}
               </SelectItem>
             </SelectContent>
           </Select>

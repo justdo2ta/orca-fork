@@ -29,7 +29,7 @@ vi.mock('./ConversationProvider', () => ({
 }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({}) }))
-vi.mock('@/lib/agent-catalog', () => ({
+vi.mock('@/lib/agent-catalog/agent-catalog', () => ({
   getAgentCatalog: () => [{ id: 'claude', label: 'Claude' }]
 }))
 

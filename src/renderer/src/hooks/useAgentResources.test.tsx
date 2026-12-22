@@ -2,9 +2,9 @@
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GlobalSettings } from '../../../shared/global-settings-types'
-import type { Project, ProjectHostSetup } from '../../../shared/project-types'
-import type { Repo } from '../../../shared/repo-types'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { Project, ProjectHostSetup } from '../../../shared/project/project-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 
 type MockState = {
   settings: GlobalSettings
@@ -38,19 +38,20 @@ vi.mock('@/runtime/agent-resource-runtime', () => ({
   listAgentResourceFiles: mocks.list
 }))
 
-vi.mock('@/runtime/runtime-file-client', () => ({
-  readRuntimeFileContent: mocks.read,
+vi.mock('@/runtime/files/reads/runtime-file-read-client', () => ({
+  readRuntimeFileContent: mocks.read
+}))
+
+vi.mock('@/runtime/files/mutations/runtime-file-mutation-client', () => ({
   writeRuntimeFile: mocks.write
 }))
 
-vi.mock('@/lib/ssh-mutation-expectation', () => ({
+vi.mock('@/runtime/hosts/ssh/ssh-mutation-expectation', () => ({
   captureDirectSshMutationExpectation: mocks.captureSshExpectation
 }))
 
-vi.mock('@/store', () => ({
-  useAppStore: Object.assign((selector: (state: MockState) => unknown) => selector(mocks.state), {
-    getState: () => mocks.state
-  })
+vi.mock('@/store', async () => ({
+  useAppStore: (await import('zustand')).create(() => mocks.state)
 }))
 
 import { useAgentResources } from './useAgentResources'

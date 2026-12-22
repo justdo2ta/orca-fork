@@ -3,7 +3,7 @@ import type { StageResourceInput } from '../../../../shared/orchestration-playbo
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   inputs: readonly StageResourceInput[]
@@ -35,6 +35,7 @@ function updateInputValue(input: StageResourceInput, value: string): StageResour
 }
 
 export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.JSX.Element {
+  const t = useTranslate()
   const update = (index: number, input: StageResourceInput): void => {
     onChange(
       inputs.map((candidate, candidateIndex) => (candidateIndex === index ? input : candidate))
@@ -45,10 +46,10 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-medium">
-            {translate('auto.components.settings.OrchestrationResourceInputs.title', 'Inputs')}
+            {t('auto.components.settings.OrchestrationResourceInputs.title', 'Inputs')}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.OrchestrationResourceInputs.description',
               'Use a secret reference for sensitive values; the policy never stores the secret itself.'
             )}
@@ -62,7 +63,7 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
           onClick={() => onChange([...inputs, createInput()])}
         >
           <Plus />
-          {translate('auto.components.settings.OrchestrationResourceInputs.add', 'Add input')}
+          {t('auto.components.settings.OrchestrationResourceInputs.add', 'Add input')}
         </Button>
       </div>
       {inputs.map((input, index) => (
@@ -72,11 +73,11 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
         >
           <Input
             value={input.name}
-            placeholder={translate(
+            placeholder={t(
               'auto.components.settings.OrchestrationResourceInputs.name',
               'Input name'
             )}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceInputs.nameNumber',
               'Input {{number}} name',
               { number: index + 1 }
@@ -91,7 +92,7 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
           >
             <SelectTrigger
               size="sm"
-              aria-label={translate(
+              aria-label={t(
                 'auto.components.settings.OrchestrationResourceInputs.typeNumber',
                 'Input {{number}} type',
                 { number: index + 1 }
@@ -101,22 +102,13 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="template">
-                {translate(
-                  'auto.components.settings.OrchestrationResourceInputs.template',
-                  'Template'
-                )}
+                {t('auto.components.settings.OrchestrationResourceInputs.template', 'Template')}
               </SelectItem>
               <SelectItem value="secret-ref">
-                {translate(
-                  'auto.components.settings.OrchestrationResourceInputs.secretRef',
-                  'Secret ref'
-                )}
+                {t('auto.components.settings.OrchestrationResourceInputs.secretRef', 'Secret ref')}
               </SelectItem>
               <SelectItem value="literal">
-                {translate(
-                  'auto.components.settings.OrchestrationResourceInputs.literal',
-                  'Literal'
-                )}
+                {t('auto.components.settings.OrchestrationResourceInputs.literal', 'Literal')}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -124,16 +116,16 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
             value={inputValue(input)}
             placeholder={
               input.value.kind === 'secret-ref'
-                ? translate(
+                ? t(
                     'auto.components.settings.OrchestrationResourceInputs.secretPlaceholder',
                     'vault://reference'
                   )
-                : translate(
+                : t(
                     'auto.components.settings.OrchestrationResourceInputs.templatePlaceholder',
                     '${run.projectId}'
                   )
             }
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceInputs.valueNumber',
               'Input {{number}} value',
               { number: index + 1 }
@@ -144,7 +136,7 @@ export function OrchestrationResourceInputs({ inputs, onChange }: Props): React.
             type="button"
             size="icon-sm"
             variant="ghost"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationResourceInputs.removeNumber',
               'Remove input {{number}}',
               { number: index + 1 }

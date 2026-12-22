@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Button } from '../ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsRow, SettingsSubsectionHeader } from './SettingsFormControls'
+import { SettingsRow, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
 import {
   createStage,
   reorderStage,
@@ -10,8 +10,8 @@ import {
 } from './orchestration-playbook-draft'
 import { availableStageAgents } from './OrchestrationPlaybookWorkers'
 import { OrchestrationWorkflowStageRow } from './OrchestrationWorkflowStageRow'
-import { translate } from '@/i18n/i18n'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import { useTranslate } from '@/i18n/use-translate'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 type Props = {
   draft: OrchestrationPlaybookDraft
@@ -26,6 +26,7 @@ export function OrchestrationPlaybookWorkflow({
   projectId,
   onChange
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const setStages = (stages: PlaybookStage[]): void => {
     if (draft.policy.schemaVersion === 2) {
       onChange({
@@ -70,11 +71,11 @@ export function OrchestrationPlaybookWorkflow({
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationPlaybookWorkflow.f1c05ee4cd',
           'Workflow stages'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookWorkflow.8c113a2cf6',
           'Stage order, modes, and dependencies guide Codex. Maximum parallel workers is enforced by the runtime.'
         )}
@@ -86,15 +87,12 @@ export function OrchestrationPlaybookWorkflow({
             onClick={() => setStages([...stages, createStage(stages, draft.policy.schemaVersion)])}
           >
             <Plus />
-            {translate(
-              'auto.components.settings.OrchestrationPlaybookWorkflow.80ecad95b2',
-              'Add stage'
-            )}
+            {t('auto.components.settings.OrchestrationPlaybookWorkflow.80ecad95b2', 'Add stage')}
           </Button>
         }
       />
       <SettingsRow
-        label={translate(
+        label={t(
           'auto.components.settings.OrchestrationPlaybookWorkflow.4ce7bc6c84',
           'Execution strategy'
         )}
@@ -115,7 +113,7 @@ export function OrchestrationPlaybookWorkflow({
               <SelectTrigger
                 size="sm"
                 className="w-32"
-                aria-label={translate(
+                aria-label={t(
                   'auto.components.settings.OrchestrationPlaybookWorkflow.c2e1e21d8e',
                   'Workflow strategy'
                 )}
@@ -124,28 +122,25 @@ export function OrchestrationPlaybookWorkflow({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="adaptive">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookWorkflow.e1e4c8c9cc',
                     'Adaptive'
                   )}
                 </SelectItem>
                 <SelectItem value="sequential">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookWorkflow.a7fece4347',
                     'Sequential'
                   )}
                 </SelectItem>
                 <SelectItem value="parallel">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookWorkflow.48920c071f',
                     'Parallel'
                   )}
                 </SelectItem>
                 <SelectItem value="dag">
-                  {translate(
-                    'auto.components.settings.OrchestrationPlaybookWorkflow.788e72c352',
-                    'DAG'
-                  )}
+                  {t('auto.components.settings.OrchestrationPlaybookWorkflow.788e72c352', 'DAG')}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -164,7 +159,7 @@ export function OrchestrationPlaybookWorkflow({
               <SelectTrigger
                 size="sm"
                 className="w-20"
-                aria-label={translate(
+                aria-label={t(
                   'auto.components.settings.OrchestrationPlaybookWorkflow.25db496384',
                   'Maximum parallel workers'
                 )}

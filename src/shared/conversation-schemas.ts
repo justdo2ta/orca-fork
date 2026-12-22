@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { ALL_TUI_AGENTS } from './tui-agent-display-names'
-import type { TuiAgent } from './tui-agent'
+import { ALL_TUI_AGENTS } from './agent-launch/catalog/tui-agent-display-names'
+import type { TuiAgent } from './agent-launch/catalog/tui-agent'
 
 const id = z.string().min(1).max(160)
 export const ConversationTargetSchema = z.discriminatedUnion('kind', [

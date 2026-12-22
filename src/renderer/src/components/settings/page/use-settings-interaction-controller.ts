@@ -1,0 +1,240 @@
+import { isAgentSettingsRowId } from '../agents/agent-settings-navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
+import { useIsNarrowerThan } from '../../rail-page/use-is-narrower-than'
+import { useAppStore } from '../../../store/index'
+import { mergeFontSuggestions } from '../appearance/fonts/font-suggestions'
+import {
+  listInstalledFontFamilies,
+  setInstalledFontsUnavailable
+} from '../appearance/fonts/installed-font-list'
+import type { SettingsStoreModel } from './use-settings-store-model'
+import {
+  useSettingsDiscardGuard,
+  type SettingsDiscardGuardModel
+} from './use-settings-discard-guard'
+import type { SettingsDeepLinkTargetWatch } from '../navigation/settings-deep-link-target-watcher'
+import {
+  applySettingsTargetHighlightBleed,
+  clearSettingsTargetHighlightBleed,
+  resolveSettingsHighlightElement,
+  SETTINGS_TARGET_HIGHLIGHT_CLASS_NAME
+} from '../section-layout/settings-target-highlight'
+import {
+  cancelPendingSettingsDeepLinkTargetWatch,
+  cancelPendingSettingsSubsectionScrollFrame,
+  getSettingsScrollTarget,
+  readSourceControlAiSettings,
+  scrollSubsectionIntoView,
+  SETTINGS_TARGET_HIGHLIGHT_MS
+} from '../navigation/settings-navigation-foundations'
+import { cancelPendingSettingsTargetFocus } from '../navigation/settings-target-focus'
+
+const RESOLVED_WRITE_QUEUE = Promise.resolve()
+
+export type SettingsInteractionModel = SettingsDiscardGuardModel &
+  Pick<
+    SettingsStoreModel,
+    | 'highlightedSettingsTarget'
+    | 'setFontSuggestions'
+    | 'setHighlightedSettingsTarget'
+    | 'setSettingsSearchQuery'
+    | 'settings'
+    | 'updateSettingsOrThrow'
+  >
+
+const SETTINGS_REVEAL_SETTLE_MS = 250
+
+function isFullyVisibleIn(target: HTMLElement, container: HTMLElement): boolean {
+  const targetRect = target.getBoundingClientRect()
+  const containerRect = container.getBoundingClientRect()
+  return targetRect.top >= containerRect.top && targetRect.bottom <= containerRect.bottom
+}
+
+export function useSettingsInteractionController(model: SettingsInteractionModel) {
+  const {
+    highlightedSettingsTarget,
+    setFontSuggestions,
+    setHighlightedSettingsTarget,
+    setSettingsSearchQuery,
+    settings,
+    updateSettingsOrThrow
+  } = model
+  const discardGuard = useSettingsDiscardGuard(model)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const compact = useIsNarrowerThan(rootRef, 816)
+  const [navigationOpen, setNavigationOpen] = useState(false)
+  const browseButtonRef = useRef<HTMLButtonElement>(null)
+  if (navigationOpen && !compact) {
+    setNavigationOpen(false)
+  }
+  const contentScrollRef = useRef<HTMLDivElement | null>(null)
+  // Windowed lists need a render when the scroller attaches.
+  const [contentScrollElement, setContentScrollElement] = useState<HTMLDivElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const installedFontsLoadedRef = useRef(false)
+  const installedFontsLoadPromiseRef = useRef<Promise<void> | null>(null)
+  const settingsMountedRef = useRef(true)
+  const pendingNavSectionRef = useRef<string | null>(null)
+  const pendingScrollTargetRef = useRef<string | null>(null)
+  const pendingSubsectionScrollFrameRef = useRef<number | null>(null)
+  const pendingScrollTargetWatchRef = useRef<SettingsDeepLinkTargetWatch | null>(null)
+  // A deep link that asked for focus: the subsection id, until its reveal starts the focus watch.
+  const pendingFocusTargetRef = useRef<string | null>(null)
+  const pendingFocusWatchRef = useRef<SettingsDeepLinkTargetWatch | null>(null)
+  const repoHooksRequestSeqRef = useRef(0)
+  const shortcutsEscapeConfirmUntilRef = useRef(0)
+  const sourceControlAiWriteQueueRef = useRef<Promise<void>>(RESOLVED_WRITE_QUEUE)
+
+  const writeSourceControlAiSettingsOrThrow = useCallback(
+    (patch: SourceControlAiSettingsPatch): Promise<void> => {
+      const next = sourceControlAiWriteQueueRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          const latestSettings = useAppStore.getState().settings ?? settings
+          if (!latestSettings) {
+            return
+          }
+
+          const latestConfig = readSourceControlAiSettings(latestSettings)
+          const resolvedPatch = typeof patch === 'function' ? patch(latestConfig) : patch
+          await updateSettingsOrThrow({ sourceControlAi: { ...latestConfig, ...resolvedPatch } })
+        })
+      sourceControlAiWriteQueueRef.current = next
+      return next
+    },
+    [settings, updateSettingsOrThrow]
+  )
+
+  const writeSourceControlAiSettings = useCallback(
+    (patch: SourceControlAiSettingsPatch): Promise<void> =>
+      writeSourceControlAiSettingsOrThrow(patch).catch((error: unknown) => {
+        console.error('Failed to update settings:', error)
+      }),
+    [writeSourceControlAiSettingsOrThrow]
+  )
+
+  const setSettingsRootNode = useCallback(
+    (node: HTMLDivElement | null): void => {
+      rootRef.current = node
+      if (node) {
+        return
+      }
+      // Clear transient search on close so later visits do not inherit hidden sections.
+      setSettingsSearchQuery('')
+    },
+    [setSettingsSearchQuery]
+  )
+
+  const setContentScrollNode = useCallback((node: HTMLDivElement | null): void => {
+    contentScrollRef.current = node
+    setContentScrollElement(node)
+    if (node !== null) {
+      return
+    }
+    // Cancel pending subsection jumps so stale frames cannot run after close.
+    cancelPendingSettingsSubsectionScrollFrame(pendingSubsectionScrollFrameRef)
+    cancelPendingSettingsDeepLinkTargetWatch(pendingScrollTargetWatchRef)
+    cancelPendingSettingsTargetFocus({ pendingFocusTargetRef, pendingFocusWatchRef })
+  }, [])
+
+  useEffect(() => {
+    // StrictMode replays mount effects; font requests may still commit while mounted.
+    settingsMountedRef.current = true
+    return () => {
+      settingsMountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!highlightedSettingsTarget) {
+      return
+    }
+    const timeout = window.setTimeout(
+      () => setHighlightedSettingsTarget(null),
+      SETTINGS_TARGET_HIGHLIGHT_MS
+    )
+    return () => window.clearTimeout(timeout)
+  }, [highlightedSettingsTarget, setHighlightedSettingsTarget])
+
+  useEffect(() => {
+    const targetId = highlightedSettingsTarget?.id
+    if (!targetId) {
+      return
+    }
+    const target = getSettingsScrollTarget(targetId, contentScrollRef.current)
+    if (!target) {
+      return
+    }
+    // The one owner of the highlight, on the element the jump scrolled to (or its card).
+    const highlighted = resolveSettingsHighlightElement(target)
+    highlighted.classList.add(SETTINGS_TARGET_HIGHLIGHT_CLASS_NAME)
+    applySettingsTargetHighlightBleed(highlighted)
+    // A section the jump just revealed grows over ~200ms; re-scroll once if the row is still cut off.
+    const settle = isAgentSettingsRowId(targetId)
+      ? undefined
+      : window.setTimeout(() => {
+          const container = contentScrollRef.current
+          if (container && !isFullyVisibleIn(target, container)) {
+            scrollSubsectionIntoView(targetId, container)
+          }
+          applySettingsTargetHighlightBleed(highlighted)
+        }, SETTINGS_REVEAL_SETTLE_MS)
+    return () => {
+      if (settle !== undefined) {
+        window.clearTimeout(settle)
+      }
+      clearSettingsTargetHighlightBleed(highlighted)
+      highlighted.classList.remove(SETTINGS_TARGET_HIGHLIGHT_CLASS_NAME)
+    }
+  }, [highlightedSettingsTarget])
+
+  const requestFontSuggestions = useCallback((): void => {
+    if (installedFontsLoadedRef.current || installedFontsLoadPromiseRef.current) {
+      return
+    }
+
+    installedFontsLoadPromiseRef.current = listInstalledFontFamilies()
+      .then((fonts) => {
+        if (!settingsMountedRef.current) {
+          return
+        }
+        // Latch empty results too so an unreadable font list is not re-requested on every focus.
+        installedFontsLoadedRef.current = true
+        setInstalledFontsUnavailable(fonts.length === 0)
+        if (fonts.length > 0) {
+          setFontSuggestions((prev) => mergeFontSuggestions(fonts, prev))
+        }
+      })
+      .catch(() => setInstalledFontsUnavailable(true))
+      .finally(() => {
+        installedFontsLoadPromiseRef.current = null
+      })
+  }, [setFontSuggestions])
+
+  return {
+    compact,
+    navigationOpen,
+    setNavigationOpen,
+    browseButtonRef,
+    contentScrollRef,
+    contentScrollElement,
+    searchInputRef,
+    pendingNavSectionRef,
+    pendingScrollTargetRef,
+    pendingSubsectionScrollFrameRef,
+    pendingScrollTargetWatchRef,
+    pendingFocusTargetRef,
+    pendingFocusWatchRef,
+    repoHooksRequestSeqRef,
+    shortcutsEscapeConfirmUntilRef,
+    ...discardGuard,
+    writeSourceControlAiSettings,
+    writeSourceControlAiSettingsOrThrow,
+    setSettingsRootNode,
+    setContentScrollNode,
+    requestFontSuggestions
+  }
+}
+
+export type SettingsInteractionController = ReturnType<typeof useSettingsInteractionController>

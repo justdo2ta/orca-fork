@@ -1,8 +1,9 @@
 import { Copy, ShieldCheck, Users } from 'lucide-react'
 import type { OrchestrationPlaybookTemplate } from '../../../../shared/orchestration-playbook-types'
 import { Button } from '../ui/button'
-import { SettingsBadge, SettingsSubsectionHeader } from './SettingsFormControls'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type OrchestrationPlaybookTemplatesProps = {
   templates: readonly OrchestrationPlaybookTemplate[]
@@ -36,14 +37,15 @@ export function OrchestrationPlaybookTemplates({
   busy,
   onClone
 }: OrchestrationPlaybookTemplatesProps): React.JSX.Element {
+  const t = useTranslate()
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationPlaybookTemplates.6296211f01',
           'Start from a Codex-led sample'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookTemplates.bb2ac88807',
           'Each sample keeps Codex as coordinator and assigns focused work to Claude and Grok.'
         )}
@@ -57,7 +59,7 @@ export function OrchestrationPlaybookTemplates({
             <div className="flex items-start justify-between gap-2">
               <ShieldCheck className="mt-0.5 size-4 text-foreground" />
               <SettingsBadge tone="accent">
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationPlaybookTemplates.bc978075ff',
                   'Codex lead'
                 )}
@@ -72,7 +74,7 @@ export function OrchestrationPlaybookTemplates({
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               <Users className="size-3" />
               <span>
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationPlaybookTemplates.093315f3f1',
                   'Claude + Grok'
                 )}
@@ -81,7 +83,7 @@ export function OrchestrationPlaybookTemplates({
               <span>{strategyLabel(template.policy.workflow.strategy)}</span>
               <span aria-hidden="true">·</span>
               <span>
-                {translate(
+                {t(
                   'auto.components.settings.OrchestrationPlaybookTemplates.b31d350d33',
                   '{{count}} stages',
                   { count: template.policy.workflow.stages.length }
@@ -96,7 +98,7 @@ export function OrchestrationPlaybookTemplates({
               onClick={() => onClone(template.id)}
             >
               <Copy />
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookTemplates.2f3a612c68',
                 'Customize sample'
               )}

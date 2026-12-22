@@ -1,8 +1,8 @@
 import {
   ORCHESTRATION_PLAYBOOK_RUNTIME_CAPABILITY,
   ORCHESTRATION_POLICY_V2_RUNTIME_CAPABILITY
-} from '../../../shared/protocol-version'
-import type { RuntimeStatus } from '../../../shared/runtime-types'
+} from '../../../shared/orchestration/orchestration-runtime-capabilities'
+import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   OrchestrationResourcePickerParams,
   OrchestrationResourcePickerResult
@@ -19,11 +19,10 @@ import type {
   OrchestrationPlaybookValidationIssue,
   UnreadableOrchestrationPlaybook
 } from '../../../shared/orchestration-playbook-types'
-import {
-  callRuntimeRpc,
-  runtimeEnvironmentSupportsCapability,
-  type RuntimeClientTarget
-} from './runtime-rpc-client'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { callOrchestrationWrite } from './orchestration-write-call'
+import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 export type OrchestrationPlaybookCatalog = {
   builtIn: OrchestrationPlaybookTemplate[]
@@ -121,7 +120,7 @@ export async function saveOrchestrationPlaybook(
   target: RuntimeClientTarget,
   input: OrchestrationPlaybookSaveInput
 ): Promise<OrchestrationPlaybook> {
-  const result = await callRuntimeRpc<{ playbook: OrchestrationPlaybook }>(
+  const result = await callOrchestrationWrite<{ playbook: OrchestrationPlaybook }>(
     target,
     'agentOrchestration.playbookSave',
     input
@@ -133,7 +132,7 @@ export async function saveOrchestrationPlaybookV2(
   target: RuntimeClientTarget,
   input: OrchestrationPlaybookSaveV2Input
 ): Promise<OrchestrationPlaybookV2> {
-  const result = await callRuntimeRpc<{ playbook: OrchestrationPlaybookV2 }>(
+  const result = await callOrchestrationWrite<{ playbook: OrchestrationPlaybookV2 }>(
     target,
     'agentOrchestration.playbookSaveV2',
     input
@@ -145,7 +144,7 @@ export async function promoteOrchestrationPlaybookV2(
   target: RuntimeClientTarget,
   playbook: Pick<OrchestrationPlaybook, 'id' | 'revision'>
 ): Promise<OrchestrationPlaybookV2> {
-  const result = await callRuntimeRpc<{ playbook: OrchestrationPlaybookV2 }>(
+  const result = await callOrchestrationWrite<{ playbook: OrchestrationPlaybookV2 }>(
     target,
     'agentOrchestration.playbookPromoteV2',
     { id: playbook.id, expectedRevision: playbook.revision }
@@ -157,7 +156,7 @@ export async function cloneOrchestrationTemplate(
   target: RuntimeClientTarget,
   templateId: string
 ): Promise<OrchestrationPlaybook> {
-  const result = await callRuntimeRpc<{ playbook: OrchestrationPlaybook }>(
+  const result = await callOrchestrationWrite<{ playbook: OrchestrationPlaybook }>(
     target,
     'agentOrchestration.playbookCloneTemplate',
     { templateId }
@@ -169,7 +168,7 @@ export async function deleteOrchestrationPlaybook(
   target: RuntimeClientTarget,
   playbook: Pick<OrchestrationPlaybook, 'id' | 'revision'>
 ): Promise<boolean> {
-  const result = await callRuntimeRpc<{ deleted: boolean }>(
+  const result = await callOrchestrationWrite<{ deleted: boolean }>(
     target,
     'agentOrchestration.playbookDelete',
     { id: playbook.id, expectedRevision: playbook.revision }
@@ -181,7 +180,7 @@ export async function deleteOrchestrationPlaybookV2(
   target: RuntimeClientTarget,
   playbook: Pick<OrchestrationPlaybookV2, 'id' | 'revision'>
 ): Promise<boolean> {
-  const result = await callRuntimeRpc<{ deleted: boolean }>(
+  const result = await callOrchestrationWrite<{ deleted: boolean }>(
     target,
     'agentOrchestration.playbookDeleteV2',
     { id: playbook.id, expectedRevision: playbook.revision }
@@ -194,7 +193,7 @@ export async function activateOrchestrationPlaybook(
   playbook: Pick<OrchestrationPlaybook, 'id' | 'revision'>,
   scope: OrchestrationPlaybookScope
 ): Promise<OrchestrationPlaybookAssignment> {
-  const result = await callRuntimeRpc<{ assignment: OrchestrationPlaybookAssignment }>(
+  const result = await callOrchestrationWrite<{ assignment: OrchestrationPlaybookAssignment }>(
     target,
     'agentOrchestration.playbookActivate',
     { id: playbook.id, expectedRevision: playbook.revision, scope }
@@ -207,7 +206,7 @@ export async function activateOrchestrationPlaybookV2(
   playbook: Pick<OrchestrationPlaybookV2, 'id' | 'revision'>,
   scope: OrchestrationPlaybookScope
 ): Promise<OrchestrationPlaybookAssignment> {
-  const result = await callRuntimeRpc<{ assignment: OrchestrationPlaybookAssignment }>(
+  const result = await callOrchestrationWrite<{ assignment: OrchestrationPlaybookAssignment }>(
     target,
     'agentOrchestration.playbookActivateV2',
     { id: playbook.id, expectedRevision: playbook.revision, scope }
@@ -219,7 +218,7 @@ export async function deactivateOrchestrationPlaybook(
   target: RuntimeClientTarget,
   scope: OrchestrationPlaybookScope
 ): Promise<boolean> {
-  const result = await callRuntimeRpc<{ deactivated: boolean }>(
+  const result = await callOrchestrationWrite<{ deactivated: boolean }>(
     target,
     'agentOrchestration.playbookDeactivate',
     { scope }
@@ -231,7 +230,7 @@ export async function deactivateOrchestrationPlaybookV2(
   target: RuntimeClientTarget,
   scope: OrchestrationPlaybookScope
 ): Promise<boolean> {
-  const result = await callRuntimeRpc<{ deactivated: boolean }>(
+  const result = await callOrchestrationWrite<{ deactivated: boolean }>(
     target,
     'agentOrchestration.playbookDeactivateV2',
     { scope }

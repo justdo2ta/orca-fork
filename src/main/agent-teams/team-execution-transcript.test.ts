@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TeamMember } from '../../shared/agent-team-types'
-import type { ExactWorkerProviderSession } from '../../shared/orchestration-worker-output'
+import type { ExactWorkerProviderSession } from '../../shared/orchestration/workers/orchestration-worker-output'
 import { createTeamExecution } from './team-execution-prompt'
 import { readTeamExecutionTranscript } from './team-execution-transcript'
 

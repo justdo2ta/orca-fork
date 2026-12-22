@@ -1,6 +1,7 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AgentTeam, TeamContext, TeamRun } from '../../../../shared/agent-team-types'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   followupAgentTeamRun,
   listAgentTeamRuns,
@@ -97,7 +98,7 @@ export function useTeamRuns(
   }
   const requestKey = (intent: string) => {
     const lookup = `${key}:${intent}`
-    const value = pending.current.get(lookup) ?? crypto.randomUUID()
+    const value = pending.current.get(lookup) ?? createNonSecureContextUuid()
     pending.current.set(lookup, value)
     return { value, clear: () => pending.current.delete(lookup) }
   }

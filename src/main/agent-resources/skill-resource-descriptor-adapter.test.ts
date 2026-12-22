@@ -1,6 +1,6 @@
 import { posix, win32 } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { SkillDiscoveryResult } from '../../shared/skills'
+import type { SkillDiscoveryResult } from '../../shared/skills/discovery/skills'
 import { adaptSkillDiscoveryToResourceInventory } from './skill-resource-descriptor-adapter'
 
 function discovery(): SkillDiscoveryResult {

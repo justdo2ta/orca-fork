@@ -30,7 +30,7 @@ export function TerminalTeamButton({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="ghost"
+            variant="pane-title"
             size="icon-xs"
             className="pane-title-split-trigger"
             aria-label={teamText('selectTeam')}
@@ -39,10 +39,12 @@ export function TerminalTeamButton({
               setOpen(true)
             }}
           >
-            <Users className="size-3.5" />
+            <Users className="size-3" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{teamText('selectTeam')}</TooltipContent>
+        <TooltipContent side="bottom" sideOffset={4}>
+          {teamText('selectTeam')}
+        </TooltipContent>
       </Tooltip>
       <SheetContent
         className="w-full sm:max-w-xl"

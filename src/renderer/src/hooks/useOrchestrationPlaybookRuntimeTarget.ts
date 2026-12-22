@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
-import { useAppStore } from '@/store'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { useShallow } from '@/store/shallow'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 
 export type OrchestrationPlaybookHostOption = {
   key: string
@@ -16,7 +16,8 @@ function environmentHostKey(environmentId: string): string {
 }
 
 export function useOrchestrationPlaybookRuntimeTarget() {
-  const runtimeState = useAppStore(
+  const runtimeState = useAppStoreFields(
+    ['settings', 'runtimeEnvironmentCatalogSettled', 'runtimeEnvironments'],
     useShallow((state) => ({
       activeRuntimeEnvironmentId: state.settings?.activeRuntimeEnvironmentId ?? null,
       catalogSettled: state.runtimeEnvironmentCatalogSettled,

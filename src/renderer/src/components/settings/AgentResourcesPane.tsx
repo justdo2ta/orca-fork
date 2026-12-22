@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FolderCog, LoaderCircle, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import type { ProjectHostSetup } from '../../../../shared/project-types'
+import type { ProjectHostSetup } from '../../../../shared/project/project-types'
 import type { Worktree } from '../../../../shared/worktree/types'
+import { composeWorktreeId } from '../../../../shared/worktree/id'
 import { useAgentResources } from '@/hooks/useAgentResources'
-import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { getAgentResourceSetupAvailability } from '@/lib/agent-resource-setup-availability'
-import { extractIpcErrorMessage } from '@/lib/ipc-error'
-import { getNestedWorktreeExcludePaths } from '@/lib/nested-worktree-exclude-paths'
+import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
+import { getNestedWorktreeExcludePaths } from '@/components/file-actions/quick-open/quick-open-nested-worktrees'
 import { useAppStore } from '@/store'
-import { getProjectHostSetupProjectionFromState } from '@/store/selectors'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { AgentResourceEditor } from './AgentResourceEditor'
@@ -17,11 +20,11 @@ import { AgentResourceFileList } from './AgentResourceFileList'
 import { AgentResourceProjectControls } from './AgentResourceProjectControls'
 import { getAgentResourceUnavailableReasonLabel } from './agent-resource-availability-label'
 import {
-  buildSettingsProjectListFromProjection,
+  buildSettingsProjectList,
   getSettingsProjectHostRepo,
   resolveEffectiveProjectHost
-} from './settings-project-list'
-import { translate } from '@/i18n/i18n'
+} from './navigation/settings-project-list'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   discardSignal: number
@@ -49,17 +52,24 @@ function worktreeBelongsToSetup(worktree: Worktree, setup: ProjectHostSetup): bo
 }
 
 export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): React.JSX.Element {
-  const repos = useAppStore((state) => state.repos)
+  const t = useTranslate()
+  const repos = useAppStoreKey('repos')
   const projection = useAppStore((state) => getProjectHostSetupProjectionFromState(state))
-  const activeRepoId = useAppStore((state) => state.activeRepoId)
-  const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
-  const runtimeStatusByEnvironmentId = useAppStore((state) => state.runtimeStatusByEnvironmentId)
-  const sshConnectionStates = useAppStore((state) => state.sshConnectionStates)
-  const sshStateByEnvironment = useAppStore((state) => state.sshStateByEnvironment)
-  const hostSelection = useAppStore((state) => state.settingsProjectHostSelection)
-  const setupSelection = useAppStore((state) => state.settingsProjectSetupSelection)
-  const setHostSelection = useAppStore((state) => state.setSettingsProjectHostSelection)
-  const projects = useMemo(() => buildSettingsProjectListFromProjection(projection), [projection])
+  const activeRepoId = useAppStoreKey('activeRepoId')
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
+  const runtimeStatusByEnvironmentId = useAppStoreKey('runtimeStatusByEnvironmentId')
+  const sshConnectionStates = useAppStoreKey('sshConnectionStates')
+  const sshStateByEnvironment = useAppStoreKey('sshStateByEnvironment')
+  const hostSelection = useAppStoreKey('settingsProjectHostSelection')
+  const setupSelection = useAppStoreKey('settingsProjectSetupSelection')
+  const projects = useMemo(
+    () =>
+      buildSettingsProjectList(repos, {
+        projects: projection.projects,
+        projectHostSetups: projection.setups
+      }),
+    [projection, repos]
+  )
   const setupAvailabilityById = useMemo(
     () =>
       new Map(
@@ -77,15 +87,15 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
   const preferredProjectId =
     projects.find((project) =>
       project.setups.some((setup) => setup.repoId === activeRepoId && setup.repoId.trim())
-    )?.projectId ?? projects[0]?.projectId
+    )?.selectionKey ?? projects[0]?.selectionKey
   const [selectedProjectId, setSelectedProjectId] = useState(preferredProjectId ?? '')
   const [query, setQuery] = useState('')
-  const selectedProject = projects.find((project) => project.projectId === selectedProjectId)
+  const selectedProject = projects.find((project) => project.selectionKey === selectedProjectId)
   const selectedSetup = selectedProject
     ? resolveSelectedSetup(
         selectedProject.setups,
-        hostSelection[selectedProject.projectId],
-        setupSelection[selectedProject.projectId]
+        hostSelection[selectedProject.selectionKey],
+        setupSelection[selectedProject.selectionKey]
       )
     : undefined
   const repo = selectedProject
@@ -107,7 +117,7 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
   )
   const worktreeId = repo
     ? (selectedWorktrees.find((worktree) => worktree.path === repo.path)?.id ??
-      `${repo.id}::${repo.path}`)
+      composeWorktreeId(repo.id, repo.path))
     : null
   const excludePaths = useMemo(
     () =>
@@ -132,7 +142,7 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
   const discardSignalRef = useRef(discardSignal)
 
   useEffect(() => {
-    if (!projects.some((project) => project.projectId === selectedProjectId)) {
+    if (!projects.some((project) => project.selectionKey === selectedProjectId)) {
       setSelectedProjectId(preferredProjectId ?? '')
     }
   }, [preferredProjectId, projects, selectedProjectId])
@@ -153,15 +163,15 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
       return true
     }
     return confirm({
-      title: translate(
+      title: t(
         'auto.components.settings.AgentResourcesPane.discardTitle',
         'Discard unsaved resource changes?'
       ),
-      description: translate(
+      description: t(
         'auto.components.settings.AgentResourcesPane.discardDescription',
         'Your edits to this project file have not been saved.'
       ),
-      confirmLabel: translate('auto.components.settings.AgentResourcesPane.discard', 'Discard'),
+      confirmLabel: t('auto.components.settings.AgentResourcesPane.discard', 'Discard'),
       confirmVariant: 'destructive'
     })
   }
@@ -180,14 +190,14 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
       .save()
       .then(() =>
         toast.success(
-          translate('auto.components.settings.AgentResourcesPane.saved', 'Agent resource saved.')
+          t('auto.components.settings.AgentResourcesPane.saved', 'Agent resource saved.')
         )
       )
       .catch((error) =>
         toast.error(
           extractIpcErrorMessage(
             error,
-            translate(
+            t(
               'auto.components.settings.AgentResourcesPane.saveFailed',
               'Failed to save the agent resource.'
             )
@@ -197,19 +207,19 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
   }
 
   const hostStatusMessage = !selectedSetup
-    ? translate(
+    ? t(
         'auto.components.settings.AgentResourcesPane.noHostStatus',
         'Choose a configured project host.'
       )
     : selectedAvailability && !selectedAvailability.available
       ? getAgentResourceUnavailableReasonLabel(selectedAvailability.reason)
       : !repo
-        ? translate(
+        ? t(
             'auto.components.settings.AgentResourcesPane.hostUnavailable',
             'Set up this project on a ready host to inspect files.'
           )
         : !controller.routeResolved
-          ? translate(
+          ? t(
               'auto.components.settings.AgentResourcesPane.routeUnavailable',
               'The selected host ownership could not be resolved safely.'
             )
@@ -219,7 +229,7 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border text-center text-sm text-muted-foreground">
         <FolderCog className="size-7" />
-        {translate(
+        {t(
           'auto.components.settings.AgentResourcesPane.noProjects',
           'Add a project to inspect its agent instructions, skills, MCP configs, and prompts.'
         )}
@@ -250,7 +260,11 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
           }
           void confirmDiscard().then((accepted) => {
             if (accepted) {
-              setHostSelection(selectedProject.projectId, setup.hostId, setup.id)
+              appStoreActions.setSettingsProjectHostSelection(
+                selectedProject.selectionKey,
+                setup.hostId,
+                setup.id
+              )
             }
           })
         }}
@@ -263,11 +277,11 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="pl-8"
-            placeholder={translate(
+            placeholder={t(
               'auto.components.settings.AgentResourcesPane.search',
               'Filter detected files…'
             )}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.AgentResourcesPane.searchLabel',
               'Filter agent resource files'
             )}
@@ -287,14 +301,14 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
           }}
         >
           {controller.listing ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-          {translate('auto.components.settings.AgentResourcesPane.refresh', 'Refresh files')}
+          {t('auto.components.settings.AgentResourcesPane.refresh', 'Refresh files')}
         </Button>
       </div>
 
       {hostStatusMessage ? (
         <p
           role="status"
-          className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+          className="rounded-md border border-status-warning-border bg-status-warning-background px-3 py-2 text-xs text-status-warning-text"
         >
           {hostStatusMessage}
         </p>
@@ -305,8 +319,8 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
         </p>
       ) : null}
       {controller.collection.truncated ? (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.AgentResourcesPane.truncated',
             'Showing the first {{count}} of {{total}} detected files. Narrow the project inventory before editing.',
             { count: controller.collection.files.length, total: controller.collection.total }
@@ -326,10 +340,7 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
               className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground"
             >
               <LoaderCircle className="size-4 animate-spin" />
-              {translate(
-                'auto.components.settings.AgentResourcesPane.scanning',
-                'Scanning project files…'
-              )}
+              {t('auto.components.settings.AgentResourcesPane.scanning', 'Scanning project files…')}
             </div>
           ) : filteredFiles.length > 0 ? (
             <AgentResourceFileList
@@ -349,11 +360,11 @@ export function AgentResourcesPane({ discardSignal, onDirtyChange }: Props): Rea
               {hostStatusMessage
                 ? hostStatusMessage
                 : query.trim()
-                  ? translate(
+                  ? t(
                       'auto.components.settings.AgentResourcesPane.noMatches',
                       'No detected files match this filter.'
                     )
-                  : translate(
+                  : t(
                       'auto.components.settings.AgentResourcesPane.noResources',
                       'No project AI resources were detected yet.'
                     )}

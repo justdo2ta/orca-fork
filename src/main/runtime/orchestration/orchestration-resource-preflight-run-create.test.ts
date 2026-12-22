@@ -3,7 +3,7 @@ import type { AgentResourceInventory } from '../../../shared/agent-resource-inve
 import { buildAgentResourceDescriptorId } from '../../../shared/agent-resource-index'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../shared/orchestration-playbook-samples'
 import { buildOrchestrationResourcePreflight } from '../../../shared/orchestration-resource-preflight'
-import { OrchestrationDb } from './db'
+import { OrchestrationDb } from './db/orchestration-db'
 
 function saveBoundPlaybook(db: OrchestrationDb) {
   const source = db.saveOrchestrationPlaybook({

@@ -2,14 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgentResourceInventory } from '../../../../shared/agent-resource-inventory'
 import { buildAgentResourceDescriptorId } from '../../../../shared/agent-resource-index'
 import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../../shared/orchestration-playbook-samples'
-import type { OrchestrationDb } from '../../orchestration/db'
+import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RpcContext } from '../core'
-import type { IPtyProvider } from '../../../providers/pty-provider-contract'
-import { ORCHESTRATION_RESOURCE_PREFLIGHT_RELAY_CAPABILITY } from '../../../../shared/orchestration-resource-relay-contract'
-import type * as WslModule from '../../../wsl'
-import { createOrchestrationRpcHarness } from './orchestration-rpc-test-harness'
-import { ORCHESTRATION_RUN_METHODS } from './orchestration-runs'
+import type * as WslHomeProbe from '../../../wsl/discovery/wsl-home-probe'
+import { createOrchestrationRpcHarness } from './orchestration/rpc-test-harness'
+import { mockTerminalAgent } from './orchestration/runs/terminal-agent.test-fixture'
 
 const { buildInventoryMock, buildWslInventoryMock, getWslHomeAsyncMock } = vi.hoisted(() => ({
   buildInventoryMock: vi.fn(),
@@ -23,10 +21,14 @@ vi.mock('../../../agent-resources/native-orchestration-resource-inventory', () =
 vi.mock('../../../agent-resources/wsl-orchestration-resource-inventory', () => ({
   buildWslOrchestrationResourceInventory: buildWslInventoryMock
 }))
-vi.mock('../../../wsl', async (importOriginal) => ({
-  ...(await importOriginal<typeof WslModule>()),
+vi.mock('../../../wsl/discovery/wsl-home-probe', async (importOriginal) => ({
+  ...(await importOriginal<typeof WslHomeProbe>()),
   getWslHomeAsync: getWslHomeAsyncMock
 }))
+
+type HostScope = NonNullable<
+  ReturnType<OrcaRuntimeService['getOrchestrationDispatchAuthority']>
+>['hostScope']
 
 const CHECKED_AT = '2026-08-25T10:00:00.000Z'
 
@@ -124,15 +126,10 @@ describe('orchestration.runCreate resource preflight', () => {
   function setup(): void {
     ;({ db, runtime, ctx: context } = harness.setup(false))
     vi.spyOn(runtime, 'getTerminalPaneKey').mockReturnValue(harness.coordinatorPaneKey)
-    vi.spyOn(runtime, 'isTerminalRunningAgent').mockResolvedValue(true)
-    vi.spyOn(runtime, 'getTerminalOrchestrationAgent').mockResolvedValue('codex')
-    vi.spyOn(runtime, 'resolveTerminalContext').mockReturnValue({
-      worktreeId: 'project-1::/workspace',
-      connectionId: null
-    })
+    mockTerminalAgent(runtime, 'codex')
     vi.spyOn(runtime, 'resolveProjectRuntimeForWorktree').mockReturnValue(undefined)
-    vi.spyOn(runtime, 'getOrchestrationDispatchAuthority').mockReturnValue(null)
-    vi.spyOn(runtime, 'getSshProviderForOrchestrationResourcePreflight').mockReturnValue(null)
+    vi.spyOn(runtime, 'getOrchestrationDispatchAuthority')
+    ownCoordinator({ kind: 'local', hostId: 'local' })
     vi.spyOn(runtime, 'resolveSkillDiscoveryProviderRoots').mockResolvedValue({})
     vi.spyOn(runtime, 'listRepos').mockReturnValue([
       {
@@ -152,13 +149,24 @@ describe('orchestration.runCreate resource preflight', () => {
     getWslHomeAsyncMock.mockResolvedValue('\\\\wsl.localhost\\Ubuntu\\home\\me')
   }
 
+  function ownCoordinator(hostScope: HostScope): void {
+    vi.mocked(runtime.getOrchestrationDispatchAuthority).mockReturnValue({
+      runtimeId: 'runtime-test',
+      terminalHandle: 'term_coord',
+      ptyId: 'pty-1',
+      worktreeId: 'project-1::/workspace',
+      processIncarnation: 'pty-1:1',
+      paneKey: harness.coordinatorPaneKey,
+      launchTokenHash: null,
+      hostScope
+    })
+  }
+
   afterEach(() => harness.cleanup())
 
   async function create(playbookId: string, revision: number, projectId?: string) {
-    const method = ORCHESTRATION_RUN_METHODS.find(
-      (candidate) => candidate.name === 'orchestration.runCreate'
-    )!
-    return method.handler(
+    return harness.call(
+      'orchestration.runCreate',
       {
         objective: 'Preflighted RPC Run',
         from: 'term_coord',
@@ -197,14 +205,7 @@ describe('orchestration.runCreate resource preflight', () => {
 
   it('never substitutes local inspection for an SSH-owned coordinator', async () => {
     setup()
-    vi.mocked(runtime.resolveTerminalContext).mockReturnValue({
-      worktreeId: 'project-1::/workspace',
-      connectionId: 'ssh-target'
-    })
-    const requestHostRpc = vi.fn(async () => ({ capabilities: [] }))
-    vi.mocked(runtime.getSshProviderForOrchestrationResourcePreflight).mockReturnValue({
-      requestHostRpc
-    } as unknown as IPtyProvider)
+    ownCoordinator({ kind: 'ssh', targetId: 'ssh-target' })
     const playbook = saveBoundPlaybook(db)
 
     await expect(create(playbook.id, playbook.revision)).rejects.toMatchObject({
@@ -213,60 +214,9 @@ describe('orchestration.runCreate resource preflight', () => {
     expect(buildInventoryMock).not.toHaveBeenCalled()
   })
 
-  it('stores relay-owned snapshots when the SSH host advertises preflight', async () => {
+  it('reports a coordinator whose host cannot be identified as unverifiable', async () => {
     setup()
-    vi.mocked(runtime.resolveTerminalContext).mockReturnValue({
-      worktreeId: 'project-1::/workspace',
-      connectionId: 'ssh-target'
-    })
-    const requestHostRpc = vi.fn(async (method: string, _params?: unknown) =>
-      method === 'relay.status'
-        ? { capabilities: [ORCHESTRATION_RESOURCE_PREFLIGHT_RELAY_CAPABILITY] }
-        : inventory(true, 'ssh:ssh-target')
-    )
-    vi.mocked(runtime.getSshProviderForOrchestrationResourcePreflight).mockReturnValue({
-      requestHostRpc
-    } as unknown as IPtyProvider)
-    vi.mocked(runtime.listRepos).mockReturnValue([
-      {
-        id: 'project-1',
-        path: '/workspace',
-        displayName: 'Project',
-        badgeColor: '#000000',
-        addedAt: 1,
-        kind: 'folder',
-        connectionId: 'ssh-target',
-        executionHostId: 'ssh:ssh-target'
-      }
-    ])
-    const playbook = saveBoundPlaybook(db)
-
-    const result = (await create(playbook.id, playbook.revision, 'repo:project-1')) as {
-      run: { id: string }
-    }
-
-    expect(db.listRunResourceSnapshots(result.run.id)).toEqual([
-      expect.objectContaining({ executionHostId: 'ssh:ssh-target' })
-    ])
-    expect(requestHostRpc.mock.calls.map(([method]) => method)).toEqual([
-      'relay.status',
-      'orchestration.resourcePreflight'
-    ])
-    expect(requestHostRpc.mock.calls[1]?.[1]).toEqual(
-      expect.objectContaining({
-        projects: [{ projectId: 'repo:project-1', rootPath: '/workspace' }],
-        runProjectId: 'repo:project-1'
-      })
-    )
-    expect(buildInventoryMock).not.toHaveBeenCalled()
-  })
-
-  it('reports a disconnected SSH owner as unverifiable', async () => {
-    setup()
-    vi.mocked(runtime.resolveTerminalContext).mockReturnValue({
-      worktreeId: 'project-1::/workspace',
-      connectionId: 'ssh-target'
-    })
+    vi.mocked(runtime.getOrchestrationDispatchAuthority).mockReturnValue(null)
     const playbook = saveBoundPlaybook(db)
 
     await expect(create(playbook.id, playbook.revision)).rejects.toMatchObject({
@@ -321,16 +271,7 @@ describe('orchestration.runCreate resource preflight', () => {
         cacheKey: 'project-1:wsl:Ubuntu'
       }
     })
-    vi.mocked(runtime.getOrchestrationDispatchAuthority).mockReturnValue({
-      runtimeId: 'runtime-test',
-      terminalHandle: 'term_coord',
-      ptyId: 'pty-1',
-      worktreeId: 'project-1::/workspace',
-      processIncarnation: 'pty-1:1',
-      paneKey: harness.coordinatorPaneKey,
-      launchTokenHash: null,
-      hostScope: { kind: 'wsl', hostId: 'local', distro: 'Debian' }
-    })
+    ownCoordinator({ kind: 'wsl', hostId: 'local', distro: 'Debian' })
     const playbook = saveBoundPlaybook(db)
 
     await expect(create(playbook.id, playbook.revision)).rejects.toMatchObject({

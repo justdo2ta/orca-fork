@@ -2,9 +2,9 @@ import { LoaderCircle, RotateCcw, Save } from 'lucide-react'
 import type { AgentResourcesController } from '@/hooks/useAgentResources'
 import { Button } from '../ui/button'
 import { Textarea } from '../ui/textarea'
-import { SettingsBadge } from './SettingsFormControls'
+import { SettingsBadge } from './form-controls/SettingsFormControls'
 import { getAgentResourceCategoryLabel } from './AgentResourceFileList'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   getAgentResourceSaveAriaShortcut,
   getAgentResourceSaveShortcutLabel,
@@ -18,11 +18,12 @@ type Props = {
 }
 
 export function AgentResourceEditor({ controller, onReset, onSave }: Props): React.JSX.Element {
+  const t = useTranslate()
   const selected = controller.selectedFile
   if (!selected) {
     return (
       <div className="flex min-h-80 items-center justify-center rounded-lg border border-dashed border-border text-center text-sm text-muted-foreground">
-        {translate(
+        {t(
           'auto.components.settings.AgentResourceEditor.selectFile',
           'Select a detected AI resource file to view or edit it.'
         )}
@@ -48,12 +49,12 @@ export function AgentResourceEditor({ controller, onReset, onSave }: Props): Rea
             <SettingsBadge>{getAgentResourceCategoryLabel(selected.category)}</SettingsBadge>
             {controller.dirty ? (
               <SettingsBadge tone="accent">
-                {translate('auto.components.settings.AgentResourceEditor.unsaved', 'Unsaved')}
+                {t('auto.components.settings.AgentResourceEditor.unsaved', 'Unsaved')}
               </SettingsBadge>
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.AgentResourceEditor.saveScope',
               'Saves directly to this project path on the selected host.'
             )}
@@ -68,7 +69,7 @@ export function AgentResourceEditor({ controller, onReset, onSave }: Props): Rea
             onClick={onReset}
           >
             <RotateCcw />
-            {translate('auto.components.settings.AgentResourceEditor.reset', 'Reset')}
+            {t('auto.components.settings.AgentResourceEditor.reset', 'Reset')}
           </Button>
           <Button
             type="button"
@@ -78,8 +79,8 @@ export function AgentResourceEditor({ controller, onReset, onSave }: Props): Rea
           >
             {controller.saving ? <LoaderCircle className="animate-spin" /> : <Save />}
             {controller.saving
-              ? translate('auto.components.settings.AgentResourceEditor.saving', 'Saving…')
-              : translate('auto.components.settings.AgentResourceEditor.save', 'Save file')}
+              ? t('auto.components.settings.AgentResourceEditor.saving', 'Saving…')
+              : t('auto.components.settings.AgentResourceEditor.save', 'Save file')}
             {!controller.saving ? (
               <kbd className="ml-1 rounded border border-border/70 bg-background/60 px-1 py-0.5 text-[10px] font-normal text-muted-foreground">
                 {saveShortcutLabel}
@@ -92,18 +93,18 @@ export function AgentResourceEditor({ controller, onReset, onSave }: Props): Rea
       {controller.reading ? (
         <div className="flex min-h-80 items-center justify-center gap-2 text-sm text-muted-foreground">
           <LoaderCircle className="size-4 animate-spin" />
-          {translate('auto.components.settings.AgentResourceEditor.loading', 'Loading file…')}
+          {t('auto.components.settings.AgentResourceEditor.loading', 'Loading file…')}
         </div>
       ) : controller.isBinary ? (
         <div className="flex min-h-80 items-center justify-center rounded-md bg-muted/30 px-6 text-center text-sm text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.AgentResourceEditor.binary',
             'This detected resource is binary and cannot be edited here.'
           )}
         </div>
       ) : !controller.loaded ? (
         <div className="flex min-h-80 items-center justify-center rounded-md bg-muted/30 px-6 text-center text-sm text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.AgentResourceEditor.unavailable',
             'This file could not be loaded. Refresh the inventory or select it again.'
           )}
@@ -122,7 +123,7 @@ export function AgentResourceEditor({ controller, onReset, onSave }: Props): Rea
             }
           }}
           spellCheck={false}
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.AgentResourceEditor.contentLabel',
             'Agent resource file content'
           )}

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { TeamExecution, TeamMember, TeamRun } from '../../shared/agent-team-types'
-import type { NativeChatMessage } from '../../shared/native-chat-types'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 
 export function createTeamExecution(
   member: TeamMember,
@@ -130,4 +130,21 @@ export function extractTeamExecutionResult(
     }
   }
   return null
+}
+
+/** 옛 실행 기록에는 식별자나 결과 표식이 없을 수 있어 시작 직전에 채운다. */
+export function prepareTeamExecutionPrompt(
+  run: TeamRun,
+  execution: TeamExecution,
+  member: TeamMember
+): string {
+  execution.operationId ||= `${Date.now()}-${randomUUID().replaceAll('-', '')}`
+  execution.expectedCompletionToken ||= randomUUID()
+  const markers = teamResultMarkers(execution.expectedCompletionToken)
+  if (!execution.prompt) {
+    execution.prompt = buildTeamExecutionPrompt(run, execution, member)
+  } else if (!execution.prompt.includes(markers.begin)) {
+    execution.prompt += `\n\n최종 답변은 다음 표식 사이에 작성하세요:\n${markers.begin}\n최종 답변\n${markers.end}`
+  }
+  return execution.prompt
 }

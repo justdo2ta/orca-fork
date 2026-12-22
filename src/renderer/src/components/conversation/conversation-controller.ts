@@ -1,3 +1,4 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { ConversationCreate, ConversationSend } from '../../../../shared/conversation-types'
 import { renameConversation, deleteConversation } from './conversation-session-management'
 import {
@@ -109,7 +110,7 @@ export class ConversationController extends ConversationControllerState {
       if (!session) {
         const selectionKey = creationSelectionKey(selection)
         if (draft.createSelectionKey && draft.createSelectionKey !== selectionKey) {
-          draft.createRequestId = crypto.randomUUID()
+          draft.createRequestId = createNonSecureContextUuid()
         }
         draft.createSelectionKey = selectionKey
       }
@@ -131,7 +132,7 @@ export class ConversationController extends ConversationControllerState {
           ? previous
           : {
               conversationId: current.id,
-              clientTurnId: crypto.randomUUID(),
+              clientTurnId: createNonSecureContextUuid(),
               expectedRevision: current.revision,
               text
             }

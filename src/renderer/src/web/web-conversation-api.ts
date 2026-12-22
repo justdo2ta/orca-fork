@@ -1,7 +1,8 @@
 import type { ConversationApi } from '../../../shared/conversation-types'
 import { translate } from '@/i18n/i18n'
-import { assertRuntimeEnvironmentCapability, callRuntimeRpc } from '@/runtime/runtime-rpc-client'
-import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/runtime-environment-revision'
+import { assertRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 
 export function createWebConversationApi(getEnvironmentId: () => string): ConversationApi {
   const call = async <T>(method: string, params?: unknown, management = false): Promise<T> => {

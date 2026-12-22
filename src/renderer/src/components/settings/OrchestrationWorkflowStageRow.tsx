@@ -8,7 +8,8 @@ import { OrchestrationStageAccessClaims } from './OrchestrationStageAccessClaims
 import { OrchestrationStageResources } from './OrchestrationStageResources'
 import { isPlaybookStageV2, type PlaybookStage } from './orchestration-playbook-draft'
 import { translate } from '@/i18n/i18n'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import { useTranslate } from '@/i18n/use-translate'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 type Props = {
   stage: PlaybookStage
@@ -43,6 +44,7 @@ export function OrchestrationWorkflowStageRow({
   onMove,
   onRemove
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <article className="space-y-3 rounded-lg border border-border/60 p-3">
       <div className="grid grid-cols-[auto_minmax(7rem,0.8fr)_minmax(10rem,1.3fr)_7rem_8rem_minmax(8rem,1fr)_auto] items-center gap-2">
@@ -52,7 +54,7 @@ export function OrchestrationWorkflowStageRow({
             size="icon-xs"
             variant="ghost"
             disabled={index === 0}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookWorkflow.23d370cfda',
               'Move stage {{number}} up',
               { number: index + 1 }
@@ -66,7 +68,7 @@ export function OrchestrationWorkflowStageRow({
             size="icon-xs"
             variant="ghost"
             disabled={index === stageCount - 1}
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookWorkflow.448b4fe2f2',
               'Move stage {{number}} down',
               { number: index + 1 }
@@ -80,7 +82,7 @@ export function OrchestrationWorkflowStageRow({
           value={stage.id}
           readOnly
           className="bg-muted/30 text-muted-foreground"
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.OrchestrationPlaybookWorkflow.ea6cc33be3',
             'Stage {{number}} ID',
             { number: index + 1 }
@@ -88,7 +90,7 @@ export function OrchestrationWorkflowStageRow({
         />
         <Input
           value={stage.name}
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.OrchestrationPlaybookWorkflow.d3b4bbdad0',
             'Stage {{number}} name',
             { number: index + 1 }
@@ -101,7 +103,7 @@ export function OrchestrationWorkflowStageRow({
         >
           <SelectTrigger
             size="sm"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookWorkflow.049d02570c',
               'Stage {{number}} agent',
               { number: index + 1 }
@@ -123,7 +125,7 @@ export function OrchestrationWorkflowStageRow({
         >
           <SelectTrigger
             size="sm"
-            aria-label={translate(
+            aria-label={t(
               'auto.components.settings.OrchestrationPlaybookWorkflow.4d67f39ae9',
               'Stage {{number}} mode',
               { number: index + 1 }
@@ -133,44 +135,29 @@ export function OrchestrationWorkflowStageRow({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="plan">
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookWorkflow.5fc251576e',
-                'Plan'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookWorkflow.5fc251576e', 'Plan')}
             </SelectItem>
             <SelectItem value="review">
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookWorkflow.457dd55184',
-                'Review'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookWorkflow.457dd55184', 'Review')}
             </SelectItem>
             <SelectItem value="implementation">
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookWorkflow.cad39a154b',
-                'Implement'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookWorkflow.cad39a154b', 'Implement')}
             </SelectItem>
             <SelectItem value="integration">
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookWorkflow.b21f28ce43',
-                'Integrate'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookWorkflow.b21f28ce43', 'Integrate')}
             </SelectItem>
             <SelectItem value="verification">
-              {translate(
-                'auto.components.settings.OrchestrationPlaybookWorkflow.19da531a1f',
-                'Verify'
-              )}
+              {t('auto.components.settings.OrchestrationPlaybookWorkflow.19da531a1f', 'Verify')}
             </SelectItem>
           </SelectContent>
         </Select>
         <OrchestrationListInput
           values={stage.dependsOn}
-          placeholder={translate(
+          placeholder={t(
             'auto.components.settings.OrchestrationPlaybookWorkflow.e1bce44c30',
             'Depends on IDs'
           )}
-          ariaLabel={translate(
+          ariaLabel={t(
             'auto.components.settings.OrchestrationPlaybookWorkflow.4bdd5a35d4',
             'Stage {{number}} dependencies',
             { number: index + 1 }
@@ -182,7 +169,7 @@ export function OrchestrationWorkflowStageRow({
           size="icon-sm"
           variant="ghost"
           disabled={stageCount === 1}
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.OrchestrationPlaybookWorkflow.97ea264771',
             'Remove stage {{number}}',
             { number: index + 1 }

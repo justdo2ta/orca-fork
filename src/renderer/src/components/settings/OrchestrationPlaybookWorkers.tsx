@@ -2,10 +2,12 @@ import type { OrchestrationPlaybookAgent } from '../../../../shared/orchestratio
 import { useRef } from 'react'
 import { Textarea } from '../ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { SettingsBadge, SettingsSwitch, SettingsSubsectionHeader } from './SettingsFormControls'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
+import { Switch } from '../ui/switch'
 import type { OrchestrationPlaybookDraft, PlaybookWorker } from './orchestration-playbook-draft'
 import { OrchestrationListInput } from './OrchestrationListInput'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 const WORKER_DEFAULTS: Record<'claude' | 'grok', PlaybookWorker> = {
   claude: {
@@ -48,6 +50,7 @@ function workerAccessLabel(access: PlaybookWorker['access']): string {
 }
 
 export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.JSX.Element {
+  const t = useTranslate()
   const disabledWorkersRef = useRef<Partial<Record<'claude' | 'grok', PlaybookWorker>>>({})
 
   const setWorkerEnabled = (agent: 'claude' | 'grok', enabled: boolean): void => {
@@ -92,11 +95,8 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={translate(
-          'auto.components.settings.OrchestrationPlaybookWorkers.46d867c2d7',
-          'Sub-agents'
-        )}
-        description={translate(
+        title={t('auto.components.settings.OrchestrationPlaybookWorkers.46d867c2d7', 'Sub-agents')}
+        description={t(
           'auto.components.settings.OrchestrationPlaybookWorkers.d40db1070d',
           'Assign focused roles to allowed workers. Access, paths, and capabilities are coordinator guidance; Codex remains the coordinator.'
         )}
@@ -113,14 +113,14 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                     <SettingsBadge>{workerAccessLabel(worker.access)}</SettingsBadge>
                   ) : null}
                 </div>
-                <SettingsSwitch
+                <Switch
                   checked={Boolean(worker)}
-                  ariaLabel={translate(
+                  aria-label={t(
                     'auto.components.settings.OrchestrationPlaybookWorkers.335a154e83',
                     '{{agent}} worker',
                     { agent: workerLabel(agent) }
                   )}
-                  onChange={() => setWorkerEnabled(agent, !worker)}
+                  onCheckedChange={() => setWorkerEnabled(agent, !worker)}
                 />
               </div>
               {worker ? (
@@ -129,7 +129,7 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                     value={worker.role}
                     maxLength={2_000}
                     className="min-h-20 resize-y"
-                    aria-label={translate(
+                    aria-label={t(
                       'auto.components.settings.OrchestrationPlaybookWorkers.560aece359',
                       '{{agent}} role',
                       { agent: workerLabel(agent) }
@@ -145,7 +145,7 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                     >
                       <SelectTrigger
                         size="sm"
-                        aria-label={translate(
+                        aria-label={t(
                           'auto.components.settings.OrchestrationPlaybookWorkers.75b3614f62',
                           '{{agent}} access',
                           { agent: workerLabel(agent) }
@@ -155,13 +155,13 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="read-only">
-                          {translate(
+                          {t(
                             'auto.components.settings.OrchestrationPlaybookWorkers.0a63750fde',
                             'Read-only guidance'
                           )}
                         </SelectItem>
                         <SelectItem value="write">
-                          {translate(
+                          {t(
                             'auto.components.settings.OrchestrationPlaybookWorkers.6f5b2ec442',
                             'Write guidance'
                           )}
@@ -170,29 +170,29 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                     </Select>
                     <label className="flex h-8 items-center justify-between rounded-md border border-border px-2 text-xs">
                       <span>
-                        {translate(
+                        {t(
                           'auto.components.settings.OrchestrationPlaybookWorkers.b651efdb98',
                           'Required'
                         )}
                       </span>
-                      <SettingsSwitch
+                      <Switch
                         checked={worker.required}
-                        ariaLabel={translate(
+                        aria-label={t(
                           'auto.components.settings.OrchestrationPlaybookWorkers.b33012d270',
                           '{{agent}} required',
                           { agent: workerLabel(agent) }
                         )}
-                        onChange={() => updateWorker(agent, { required: !worker.required })}
+                        onCheckedChange={() => updateWorker(agent, { required: !worker.required })}
                       />
                     </label>
                   </div>
                   <OrchestrationListInput
                     values={worker.pathRules}
-                    placeholder={translate(
+                    placeholder={t(
                       'auto.components.settings.OrchestrationPlaybookWorkers.55e9cd9ccf',
                       'src/main/**, src/shared/**'
                     )}
-                    ariaLabel={translate(
+                    ariaLabel={t(
                       'auto.components.settings.OrchestrationPlaybookWorkers.4278955782',
                       '{{agent}} path rules',
                       { agent: workerLabel(agent) }
@@ -201,11 +201,11 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                   />
                   <OrchestrationListInput
                     values={worker.capabilities}
-                    placeholder={translate(
+                    placeholder={t(
                       'auto.components.settings.OrchestrationPlaybookWorkers.b6fb992f3a',
                       'architecture, review'
                     )}
-                    ariaLabel={translate(
+                    ariaLabel={t(
                       'auto.components.settings.OrchestrationPlaybookWorkers.08e0fd2c0c',
                       '{{agent}} capabilities',
                       { agent: workerLabel(agent) }
@@ -215,7 +215,7 @@ export function OrchestrationPlaybookWorkers({ draft, onChange }: Props): React.
                 </>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookWorkers.93b5910438',
                     'This agent will not be dispatched by the playbook.'
                   )}

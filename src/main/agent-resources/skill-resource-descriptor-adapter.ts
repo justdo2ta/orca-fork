@@ -18,7 +18,7 @@ import type {
   SkillDiscoveryResult,
   SkillDiscoverySource,
   SkillProvider
-} from '../../shared/skills'
+} from '../../shared/skills/discovery/skills'
 import type { AgentResourceContentObservation } from './agent-resource-content-hash'
 
 type ResourcePathApi = Pick<typeof posix, 'isAbsolute' | 'relative'>

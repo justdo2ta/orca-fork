@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, Loader2, MessageSquare, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ConversationAgentPicker } from './ConversationAgentPicker'
 import { ConversationProjectPicker } from './ConversationProjectPicker'
 import { ConversationMessage } from './ConversationMessage'
@@ -34,7 +35,7 @@ function StandaloneConversationHome({
   footer?: React.ReactNode
   api: ConversationApi
 }): React.JSX.Element {
-  const defaultAgent = useAppStore((state) => state.settings?.defaultTuiAgent)
+  const defaultAgent = useAppStoreKey('settings', (settings) => settings?.defaultTuiAgent)
   const chat = useConversation(api, {
     defaultAgentId: defaultAgent && defaultAgent !== 'blank' ? defaultAgent : null
   })
@@ -50,8 +51,7 @@ function ConversationHomeContent({
   api: ConversationApi
   chat: ReturnType<typeof useConversation>
 }): React.JSX.Element {
-  const openSettingsPage = useAppStore((state) => state.openSettingsPage)
-  const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
+  const t = useTranslate()
   const { agentId, options, project } = chat.draftSelection
   const [agents, setAgents] = useState<ConversationAgentCapability[]>([])
   const [capabilityError, setCapabilityError] = useState<string | null>(null)
@@ -122,12 +122,12 @@ function ConversationHomeContent({
   return (
     <section
       className="app-wallpaper-background-surface flex h-full min-h-0 w-full flex-col rounded-xl border border-border/70 shadow-xs"
-      aria-label={translate('conversation.home', 'Home conversations')}
+      aria-label={t('conversation.home', 'Home conversations')}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <MessageSquare className="size-4 text-muted-foreground" />
         <h1 className="min-w-0 truncate text-sm font-medium" title={chat.session?.title}>
-          {chat.session?.title ?? translate('conversation.new', 'New chat')}
+          {chat.session?.title ?? t('conversation.new', 'New chat')}
         </h1>
       </div>
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-4 py-6">
@@ -135,10 +135,10 @@ function ConversationHomeContent({
           {!chat.session?.messages.length && (
             <div className="space-y-2 py-8">
               <h2 className="text-xl font-semibold">
-                {translate('conversation.greeting', 'What would you like to ask?')}
+                {t('conversation.greeting', 'What would you like to ask?')}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {translate(
+                {t(
                   'conversation.intro',
                   'Ask a general question, or connect a project to ask about its code and documents.'
                 )}
@@ -154,7 +154,7 @@ function ConversationHomeContent({
           ))}
           {chat.session?.citations.length ? (
             <div className="space-y-1 text-xs text-muted-foreground">
-              <p>{translate('conversation.sources', 'Project sources')}</p>
+              <p>{t('conversation.sources', 'Project sources')}</p>
               {chat.session.citations.map((citation) => (
                 <p key={`${citation.path}:${citation.startLine}`} className="break-all font-mono">
                   {citation.path}:{citation.startLine}–{citation.endLine}
@@ -164,15 +164,12 @@ function ConversationHomeContent({
           ) : null}
           {chat.session?.contextTruncated && (
             <p className="text-xs text-muted-foreground">
-              {translate(
-                'conversation.truncated',
-                'Project context was shortened to fit the size limit.'
-              )}
+              {t('conversation.truncated', 'Project context was shortened to fit the size limit.')}
             </p>
           )}
           {chat.session?.historyTruncated && (
             <p className="text-xs text-muted-foreground">
-              {translate(
+              {t(
                 'conversation.historyTruncated',
                 'Earlier messages were omitted from the agent context. The full conversation remains in your history.'
               )}
@@ -186,12 +183,12 @@ function ConversationHomeContent({
           {working ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="size-3.5 animate-spin" />
-              {translate('conversation.responding', 'Agent is responding…')}
+              {t('conversation.responding', 'Agent is responding…')}
             </span>
           ) : chat.session?.status === 'stopped' ? (
-            translate('conversation.stopped', 'Response stopped.')
+            t('conversation.stopped', 'Response stopped.')
           ) : loading ? (
-            translate('conversation.loadingAgents', 'Checking available agents…')
+            t('conversation.loadingAgents', 'Checking available agents…')
           ) : null}
         </div>
         {error && (
@@ -201,7 +198,7 @@ function ConversationHomeContent({
         )}
         {unverifiable && (
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'conversation.unverifiable',
               'Cannot verify the execution state. Start a new chat to ask another question.'
             )}
@@ -216,22 +213,22 @@ function ConversationHomeContent({
               setCapabilityAttempt((value) => value + 1)
             }}
           >
-            {translate('conversation.refreshAgents', 'Refresh agents')}
+            {t('conversation.refreshAgents', 'Refresh agents')}
           </Button>
         )}
         {!loading && !capability?.supported && !capabilityError && (
           <p className="text-xs text-muted-foreground">
             {capability?.reason ??
-              translate('conversation.chooseAgent', 'Choose a configured agent to start.')}{' '}
+              t('conversation.chooseAgent', 'Choose a configured agent to start.')}{' '}
             <Button
               size="xs"
               variant="link"
               onClick={() => {
-                openSettingsPage()
-                openSettingsTarget({ pane: 'agents', repoId: null })
+                appStoreActions.openSettingsPage()
+                appStoreActions.openSettingsTarget({ pane: 'agents', repoId: null })
               }}
             >
-              {translate('conversation.agentSettings', 'Agent settings')}
+              {t('conversation.agentSettings', 'Agent settings')}
             </Button>
           </p>
         )}
@@ -262,7 +259,7 @@ function ConversationHomeContent({
           {chat.session ? (
             <p className="mb-2 break-all text-xs text-muted-foreground">
               {chat.session.targetLabel} ·{' '}
-              {translate(
+              {t(
                 'conversation.fixedContext',
                 'Start a new chat to change agent, options or project.'
               )}
@@ -279,8 +276,8 @@ function ConversationHomeContent({
             value={chat.draft}
             onChange={(event) => chat.setDraft(event.target.value)}
             rows={3}
-            aria-label={translate('conversation.question', 'Question')}
-            placeholder={translate('conversation.placeholder', 'Ask a question…')}
+            aria-label={t('conversation.question', 'Question')}
+            placeholder={t('conversation.placeholder', 'Ask a question…')}
             className="scrollbar-sleek max-h-48 min-h-20 w-full resize-y bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             onCompositionStart={() => {
               composing.current = true
@@ -304,7 +301,7 @@ function ConversationHomeContent({
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {translate('conversation.enterHint', 'Enter to send · Shift+Enter for a new line')}
+              {t('conversation.enterHint', 'Enter to send · Shift+Enter for a new line')}
             </span>
             {working ? (
               <Button
@@ -314,7 +311,7 @@ function ConversationHomeContent({
                 onClick={() => void chat.stop()}
               >
                 <Square />
-                {translate('conversation.stop', 'Stop')}
+                {t('conversation.stop', 'Stop')}
               </Button>
             ) : (
               <Button
@@ -329,7 +326,7 @@ function ConversationHomeContent({
                 onClick={send}
               >
                 <ArrowUp />
-                {translate('conversation.send', 'Send')}
+                {t('conversation.send', 'Send')}
               </Button>
             )}
           </div>

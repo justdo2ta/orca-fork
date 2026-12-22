@@ -1,6 +1,7 @@
 import type { TeamMember, TeamRun } from '../../shared/agent-team-types'
-import { isWslUncPath } from '../../shared/wsl-paths'
-import { parseWorkspaceKey } from '../../shared/workspace-scope'
+import { getRepoRoutingConnectionId } from '../../shared/execution-host/execution-host'
+import { isWslUncPath } from '../../shared/file-access/wsl-paths'
+import { parseWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { TeamExecutionRuntime } from './team-execution-service'
 
 export async function assertTeamExecutionHost(
@@ -19,7 +20,7 @@ export async function assertTeamExecutionHost(
   if (
     workspace.hostId?.startsWith('ssh:') ||
     pane?.executionHostId?.startsWith('ssh:') ||
-    repo?.connectionId
+    (repo && getRepoRoutingConnectionId(repo))
   ) {
     throw new Error(
       'SSH 팀 결과 수집은 아직 지원하지 않습니다. 해당 호스트의 Orca 런타임에 연결하세요.'

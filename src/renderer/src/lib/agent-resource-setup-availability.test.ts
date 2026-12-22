@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectHostSetup } from '../../../shared/project-types'
+import type { ProjectHostSetup } from '../../../shared/project/project-types'
 import {
   getAgentResourceSetupAvailability,
   getAgentResourceSetupRuntimeOwnerEnvironmentId

@@ -1,16 +1,17 @@
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import type { posix } from 'node:path'
-import type { ExecutionHostId } from '../../shared/execution-host'
-import { normalizeExecutionHostId } from '../../shared/execution-host'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
+import { normalizeExecutionHostId } from '../../shared/execution-host/execution-host'
 import {
   MCP_CONFIG_CANDIDATES,
   type McpConfigCandidate,
   type McpConfigFormat
-} from '../../shared/mcp-config'
-import type { SkillProvider, SkillSourceKind } from '../../shared/skills'
-import { buildSkillDiscoverySources, stablePathId } from '../skills/skill-discovery-sources'
-import type { SkillProviderRootOverrides } from '../skills/skill-provider-destinations'
+} from '../../shared/mcp/configuration/mcp-config'
+import type { SkillProvider, SkillSourceKind } from '../../shared/skills/discovery/skills'
+import { buildSkillDiscoverySources } from '../skills/discovery/skill-discovery-sources'
+import { stablePathId } from '../skills/discovery/skill-discovery-classification'
+import type { SkillProviderRootOverrides } from '../skills/providers/skill-provider-destinations'
 
 type AgentResourcePathApi = Pick<typeof posix, 'basename' | 'join'>
 export type AgentResourceSourceHostId = ExecutionHostId | `wsl:${string}`
@@ -62,19 +63,17 @@ export function buildAgentResourceSourceRegistry(args: {
       (source): source is typeof source & { sourceKind: Exclude<SkillSourceKind, 'repo'> } =>
         source.sourceKind !== 'repo'
     )
-    .map(
-      (source): AgentResourceSkillSource => ({
-        id: registrySourceId(executionHostId, 'skill', source.id),
-        executionHostId,
-        scope: 'global',
-        sourceHint: source.id,
-        label: source.label,
-        rootPath: source.path,
-        kind: 'skill',
-        providers: source.providers,
-        sourceKind: source.sourceKind
-      })
-    )
+    .map((source): AgentResourceSkillSource => ({
+      id: registrySourceId(executionHostId, 'skill', source.id),
+      executionHostId,
+      scope: 'global',
+      sourceHint: source.id,
+      label: source.label,
+      rootPath: source.path,
+      kind: 'skill',
+      providers: source.providers,
+      sourceKind: source.sourceKind
+    }))
   const mcpSources = (args.mcpCandidates ?? MCP_CONFIG_CANDIDATES).map(
     (candidate): AgentResourceMcpSource => {
       const sourceHint = mcpSourceHint(candidate)

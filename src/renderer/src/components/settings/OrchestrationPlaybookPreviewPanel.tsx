@@ -1,8 +1,8 @@
 import { AlertTriangle, CheckCircle2, Eye } from 'lucide-react'
 import type { OrchestrationPlaybookPreview } from '@/runtime/orchestration-playbook-client'
 import { Button } from '../ui/button'
-import { SettingsBadge, SettingsSubsectionHeader } from './SettingsFormControls'
-import { translate } from '@/i18n/i18n'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   preview: OrchestrationPlaybookPreview | null
@@ -17,14 +17,15 @@ export function OrchestrationPlaybookPreviewPanel({
   dirty,
   onPreview
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationPlaybookPreviewPanel.fd8e22eed5',
           'Dry-run preview'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationPlaybookPreviewPanel.82d7fd280e',
           'Validate the saved policy and inspect the exact guidance agents will receive.'
         )}
@@ -37,16 +38,13 @@ export function OrchestrationPlaybookPreviewPanel({
             onClick={onPreview}
           >
             <Eye />
-            {translate(
-              'auto.components.settings.OrchestrationPlaybookPreviewPanel.143c0b8b56',
-              'Preview'
-            )}
+            {t('auto.components.settings.OrchestrationPlaybookPreviewPanel.143c0b8b56', 'Preview')}
           </Button>
         }
       />
       {dirty ? (
-        <p className="text-xs text-amber-600">
-          {translate(
+        <p className="text-xs text-status-warning-text">
+          {t(
             'auto.components.settings.OrchestrationPlaybookPreviewPanel.57f8f0b039',
             'Save changes before previewing.'
           )}
@@ -56,17 +54,17 @@ export function OrchestrationPlaybookPreviewPanel({
         <div className="space-y-3 rounded-lg border border-border/70 p-3">
           <div className="flex items-center gap-2">
             {preview.issues.length === 0 ? (
-              <CheckCircle2 className="size-4 text-emerald-500" />
+              <CheckCircle2 className="size-4 text-status-success" />
             ) : (
-              <AlertTriangle className="size-4 text-amber-500" />
+              <AlertTriangle className="size-4 text-status-warning" />
             )}
             <SettingsBadge tone={preview.issues.length === 0 ? 'accent' : 'neutral'}>
               {preview.issues.length === 0
-                ? translate(
+                ? t(
                     'auto.components.settings.OrchestrationPlaybookPreviewPanel.a3db68d010',
                     'Valid policy'
                   )
-                : translate(
+                : t(
                     'auto.components.settings.OrchestrationPlaybookPreviewPanel.6aa2bc2f12',
                     '{{count}} issues',
                     { count: preview.issues.length }
@@ -74,7 +72,7 @@ export function OrchestrationPlaybookPreviewPanel({
             </SettingsBadge>
           </div>
           {preview.issues.length > 0 ? (
-            <ul className="list-disc space-y-1 pl-5 text-xs text-amber-700 dark:text-amber-300">
+            <ul className="list-disc space-y-1 pl-5 text-xs text-status-warning-text">
               {preview.issues.map((issue) => (
                 <li key={`${issue.path}:${issue.message}`}>
                   <code>{issue.path}</code>: {issue.message}
@@ -84,7 +82,7 @@ export function OrchestrationPlaybookPreviewPanel({
           ) : null}
           <details>
             <summary className="cursor-pointer text-xs font-medium">
-              {translate(
+              {t(
                 'auto.components.settings.OrchestrationPlaybookPreviewPanel.e4839b62ab',
                 'Codex guidance'
               )}
@@ -97,7 +95,7 @@ export function OrchestrationPlaybookPreviewPanel({
             preview.workerGuidance[agent] ? (
               <details key={agent}>
                 <summary className="cursor-pointer text-xs font-medium">
-                  {translate(
+                  {t(
                     'auto.components.settings.OrchestrationPlaybookPreviewPanel.576a8b31b2',
                     '{{agent}} guidance',
                     { agent: agent === 'claude' ? 'Claude' : 'Grok' }
@@ -112,7 +110,7 @@ export function OrchestrationPlaybookPreviewPanel({
         </div>
       ) : (
         <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.settings.OrchestrationPlaybookPreviewPanel.313aedf6d4',
             'Preview a saved playbook before activating it.'
           )}

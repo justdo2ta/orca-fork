@@ -1,4 +1,7 @@
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../shared/execution-host/execution-host'
 import type { AgentResourceInventoryEntry } from '../../../../shared/agent-resource-inventory'
 import {
   OrchestrationResourcePickerParamsSchema,
@@ -17,6 +20,8 @@ function matchesQuery(entry: AgentResourceInventoryEntry, query: string): boolea
 
 export const ORCHESTRATION_RESOURCE_PICKER_METHOD = defineMethod({
   name: 'agentOrchestration.resourcePickerList',
+  permission: 'workspace',
+  share: 'not-shared',
   params: OrchestrationResourcePickerParamsSchema,
   handler: async (params, { runtime }) => {
     const repos = runtime.listRepos()

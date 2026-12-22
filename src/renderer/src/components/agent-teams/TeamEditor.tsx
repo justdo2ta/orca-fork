@@ -1,9 +1,10 @@
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { AgentTeamDraft, TeamCatalog, TeamContext } from '../../../../shared/agent-team-types'
 import { createTeamMember } from '../../../../shared/agent-team-draft'
-import type { RuntimeClientTarget } from '@/runtime/runtime-rpc-client'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { TeamMemberCard } from './TeamMemberCard'
 import { TeamField, TeamSelect } from './TeamField'
 import { TeamScopeEditor } from './TeamScopeEditor'
@@ -87,7 +88,7 @@ export function TeamEditor({
                   ...draft,
                   members: [
                     ...draft.members,
-                    { ...member, memberId: crypto.randomUUID(), kind: 'sub' }
+                    { ...member, memberId: createNonSecureContextUuid(), kind: 'sub' }
                   ]
                 })
               }}

@@ -1,19 +1,22 @@
-import { getRepoExecutionHostId, parseExecutionHostId } from '../../../shared/execution-host'
-import type { ProjectHostSetup } from '../../../shared/project-types'
-import type { Repo } from '../../../shared/repo-types'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
+import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 import { joinPath } from '@/lib/path'
 import { getAgentResourceSetupRuntimeOwnerEnvironmentId } from '@/lib/agent-resource-setup-availability'
 import {
   resolveWorktreeOperationRouteForHost,
   type WorktreeOperationRoute,
   type WorktreeOperationRouteState
-} from '@/lib/worktree-operation-route'
-import { routeForOwner } from '@/lib/worktree-owner-route'
-import {
-  readRuntimeFileContent,
-  type RuntimeFileOperationArgs,
-  type RuntimeReadableFileContent
-} from './runtime-file-client'
+} from '@/lib/workspace/ownership/worktree-operation-route'
+import { routeForOwner } from '@/lib/workspace/ownership/worktree-owner-route'
+import { readRuntimeFileContent } from './files/reads/runtime-file-read-client'
+import type {
+  RuntimeFileOperationArgs,
+  RuntimeReadableFileContent
+} from './files/runtime-file-client-types'
 
 export type AgentResourceRoute = {
   key: string
@@ -119,7 +122,9 @@ export function buildAgentResourceRoute(
     setupKey,
     repo,
     context: {
-      settings: { activeRuntimeEnvironmentId: operationRoute.runtimeEnvironmentId },
+      target: operationRoute.runtimeEnvironmentId
+        ? { kind: 'environment', environmentId: operationRoute.runtimeEnvironmentId }
+        : { kind: 'local' },
       worktreeId,
       worktreePath: repo.path,
       connectionId,
@@ -135,7 +140,7 @@ export function readAgentResourceRouteFile(
   relativePath: string
 ): Promise<RuntimeReadableFileContent> {
   return readRuntimeFileContent({
-    settings: route.context.settings,
+    target: route.context.target,
     filePath: joinPath(route.repo.path, relativePath),
     relativePath,
     worktreeId: route.context.worktreeId ?? undefined,

@@ -1,15 +1,15 @@
 import { StringDecoder } from 'node:string_decoder'
-import { spawnProcess, runProcess } from '../../shared/child-process/run-process'
+import { spawnProcess, runProcess } from '@orca/process-host'
 import { resolveCliCommand } from '../codex-cli/command'
-import { planAgentBinary } from '../../shared/commit-message-plan'
-import type { GlobalSettings } from '../../shared/global-settings-types'
-import type { TuiAgent } from '../../shared/tui-agent'
+import { planAgentBinary } from '../../shared/agent-launch/startup/agent-command-plan'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
+import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { ConversationOptions } from '../../shared/conversation-types'
 import {
   prepareLocalCommitMessageAgentEnv,
   type CommitMessageAgentEnvironmentResolvers
-} from '../text-generation/commit-message-agent-environment'
-import { terminateWindowsProcessTree } from '../windows-process-tree-kill'
+} from '../text-generation/execution/commit-message-agent-environment'
+import { terminateWindowsProcessTree } from '../pty/process-retirement/windows-process-tree-kill'
 import {
   conversationAgentArgs,
   conversationAgentHelpArgs,

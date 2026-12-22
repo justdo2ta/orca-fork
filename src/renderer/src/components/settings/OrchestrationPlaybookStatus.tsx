@@ -1,30 +1,31 @@
 import { RefreshCw } from 'lucide-react'
 import type { OrchestrationPlaybooksController } from '@/hooks/useOrchestrationPlaybooks'
 import { Button } from '../ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function OrchestrationPlaybookAvailability({
   controller
 }: {
   controller: OrchestrationPlaybooksController
 }): React.JSX.Element {
+  const t = useTranslate()
   const loading = controller.availability === 'resolving' || controller.availability === 'loading'
   return (
     <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
       <div className="flex items-center justify-between gap-3">
         <span>
           {loading
-            ? translate(
+            ? t(
                 'auto.components.settings.OrchestrationPlaybookStatus.921606a357',
                 'Loading orchestration playbooks…'
               )
             : controller.availability === 'unsupported'
-              ? translate(
+              ? t(
                   'auto.components.settings.OrchestrationPlaybookStatus.bb2560db40',
                   'Update this Orca runtime to create orchestration playbooks.'
                 )
               : (controller.error ??
-                translate(
+                t(
                   'auto.components.settings.OrchestrationPlaybookStatus.81a4f77b8f',
                   'Could not load orchestration playbooks.'
                 ))}
@@ -37,7 +38,7 @@ export function OrchestrationPlaybookAvailability({
             onClick={() => void controller.refresh()}
           >
             <RefreshCw />
-            {translate('auto.components.settings.OrchestrationPlaybookStatus.6327b61fc9', 'Retry')}
+            {t('auto.components.settings.OrchestrationPlaybookStatus.6327b61fc9', 'Retry')}
           </Button>
         ) : null}
       </div>
@@ -50,10 +51,11 @@ export function OrchestrationPlaybookValidationIssues({
 }: {
   issues: readonly { path: string; message: string }[]
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
-    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-300">
+    <div className="rounded-lg border border-status-warning-border bg-status-warning-background p-3 text-xs text-status-warning-text">
       <p className="mb-1 font-medium">
-        {translate(
+        {t(
           'auto.components.settings.OrchestrationPlaybookStatus.7705a40821',
           'Fix these policy issues before saving:'
         )}

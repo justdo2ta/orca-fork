@@ -1,6 +1,6 @@
 import { CircleCheck, Download, ExternalLink, FolderOpen, OctagonX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   formatBrowserDownloadProgress,
   type BrowserDownloadState
@@ -17,40 +17,43 @@ export function BrowserPageDownloadList({
   onShowDownloadedFile: (download: BrowserDownloadState) => void
   onDismissDownload: (downloadId: string) => void
 }): React.JSX.Element | null {
+  const t = useTranslate()
   if (visibleDownloads.length === 0) {
     return null
   }
 
   return (
-    <div className="border-b border-border/60 bg-background px-3 py-1.5">
+    <div className="border-b border-border/60 bg-background">
       <div className="scrollbar-sleek flex max-h-36 flex-col gap-1 overflow-y-auto">
         {visibleDownloads.map((download) => {
           const progressLabel = formatBrowserDownloadProgress(download)
           const statusLabel =
             download.status === 'downloading'
               ? download.progressState === 'interrupted'
-                ? translate(
-                    'auto.components.browser.pane.BrowserPane.39c04fed61',
-                    'Downloading paused'
-                  )
+                ? t('auto.components.browser.pane.BrowserPane.39c04fed61', 'Downloading paused')
                 : (progressLabel ??
-                  translate('auto.components.browser.pane.BrowserPane.759f32af29', 'Downloading'))
+                  t('auto.components.browser.pane.BrowserPane.759f32af29', 'Downloading'))
               : download.status === 'completed'
-                ? translate('auto.components.browser.pane.BrowserPane.5c3d530a68', 'Downloaded')
+                ? download.claimLabel
+                  ? t('browser.claimedDownload.saved', 'Saved to {{place}}', {
+                      place: download.claimLabel
+                    })
+                  : t('auto.components.browser.pane.BrowserPane.5c3d530a68', 'Downloaded')
                 : download.status === 'canceled'
-                  ? translate('auto.components.browser.pane.BrowserPane.4bb7424d6b', 'Canceled')
+                  ? t('auto.components.browser.pane.BrowserPane.4bb7424d6b', 'Canceled')
                   : (download.error ??
-                    translate(
-                      'auto.components.browser.pane.BrowserPane.6e776f9ef9',
-                      'Download failed'
-                    ))
+                    t('auto.components.browser.pane.BrowserPane.6e776f9ef9', 'Download failed'))
           return (
             <div
               key={download.downloadId}
-              className="flex min-h-8 items-center gap-2 text-xs text-foreground"
+              className={
+                download.status === 'completed'
+                  ? 'flex min-h-8 items-center gap-2 bg-status-success-background px-3 py-1.5 text-xs text-foreground'
+                  : 'flex min-h-8 items-center gap-2 px-3 py-1.5 text-xs text-foreground'
+              }
             >
               {download.status === 'completed' ? (
-                <CircleCheck className="size-3.5 shrink-0 text-muted-foreground" />
+                <CircleCheck className="size-3.5 shrink-0 text-status-success" />
               ) : download.status === 'failed' ? (
                 <OctagonX className="size-3.5 shrink-0 text-muted-foreground" />
               ) : (
@@ -58,9 +61,15 @@ export function BrowserPageDownloadList({
               )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{download.filename}</div>
-                <div className="truncate text-muted-foreground">
+                <div
+                  className={
+                    download.status === 'completed'
+                      ? 'truncate font-medium text-status-success'
+                      : 'truncate text-muted-foreground'
+                  }
+                >
                   {download.status === 'downloading'
-                    ? translate(
+                    ? t(
                         'auto.components.browser.pane.BrowserPane.4300f38145',
                         'Downloading from {{value0}}{{value1}}',
                         {
@@ -82,9 +91,10 @@ export function BrowserPageDownloadList({
                     })
                   }}
                 >
-                  {translate('auto.components.browser.pane.BrowserPane.fa6ea61de3', 'Cancel')}
+                  {t('auto.components.browser.pane.BrowserPane.fa6ea61de3', 'Cancel')}
                 </Button>
-              ) : download.status === 'completed' ? (
+              ) : download.status === 'completed' && download.savePath ? (
+                // A download saved on another host has no file here to open or show.
                 <>
                   <Button
                     size="xs"
@@ -95,7 +105,7 @@ export function BrowserPageDownloadList({
                     }}
                   >
                     <ExternalLink className="size-3" />
-                    {translate('auto.components.browser.pane.BrowserPane.756bfc25c9', 'Open')}
+                    {t('auto.components.browser.pane.BrowserPane.756bfc25c9', 'Open')}
                   </Button>
                   <Button
                     size="xs"
@@ -106,17 +116,14 @@ export function BrowserPageDownloadList({
                     }}
                   >
                     <FolderOpen className="size-3" />
-                    {translate('auto.components.browser.pane.BrowserPane.09a9489aa5', 'Show')}
+                    {t('auto.components.browser.pane.BrowserPane.09a9489aa5', 'Show')}
                   </Button>
                   <Button
                     size="icon-xs"
                     variant="ghost"
                     className="h-6 w-6 shrink-0"
                     onClick={() => onDismissDownload(download.downloadId)}
-                    aria-label={translate(
-                      'auto.components.browser.pane.BrowserPane.2fdca7df09',
-                      'Dismiss'
-                    )}
+                    aria-label={t('auto.components.browser.pane.BrowserPane.2fdca7df09', 'Dismiss')}
                   >
                     <X className="size-3.5" />
                   </Button>
@@ -127,10 +134,7 @@ export function BrowserPageDownloadList({
                   variant="ghost"
                   className="h-6 w-6 shrink-0"
                   onClick={() => onDismissDownload(download.downloadId)}
-                  aria-label={translate(
-                    'auto.components.browser.pane.BrowserPane.2fdca7df09',
-                    'Dismiss'
-                  )}
+                  aria-label={t('auto.components.browser.pane.BrowserPane.2fdca7df09', 'Dismiss')}
                 >
                   <X className="size-3.5" />
                 </Button>

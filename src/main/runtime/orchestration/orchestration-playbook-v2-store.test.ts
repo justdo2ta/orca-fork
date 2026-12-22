@@ -7,7 +7,7 @@ import { BUILT_IN_ORCHESTRATION_PLAYBOOKS } from '../../../shared/orchestration-
 import { validateOrchestrationPlaybookPolicyV2 } from '../../../shared/orchestration-playbook-validation'
 import Database from '../../sqlite/sync-database'
 import { buildRunPolicyGuidance } from './run-policy-guidance'
-import { OrchestrationDb } from './db'
+import { OrchestrationDb } from './db/orchestration-db'
 import { SCHEMA_VERSION } from './db/contract-constants'
 
 const temporaryDirectories: string[] = []
@@ -235,6 +235,8 @@ describe('orchestration playbook v2 store', () => {
     })
     const snapshot = db.getRunOrchestrationPolicySnapshot(run.id)!
     const first = db.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 5,
       taskId: task.id,
       startOptions: {},
       policySnapshot: snapshot,
@@ -242,6 +244,8 @@ describe('orchestration playbook v2 store', () => {
     })
     db.failWorkerStart(first.dispatch.id, 'agent_readiness', 'failed')
     const second = db.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 5,
       taskId: task.id,
       retryOf: first.dispatch.id,
       handoffReason: 'codex-handoff',
@@ -289,6 +293,8 @@ describe('orchestration playbook v2 store', () => {
     const frontend = db.createTask({ runId: run.id, spec: 'frontend', stageId: 'frontend' })
     const snapshot = db.getRunOrchestrationPolicySnapshot(run.id)!
     db.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 5,
       taskId: backend.id,
       startOptions: {},
       policySnapshot: snapshot,
@@ -300,6 +306,8 @@ describe('orchestration playbook v2 store', () => {
     grok.access = 'read-only'
     expect(() =>
       db.createStartingWorkerDispatch({
+        creator: { kind: 'system' },
+        maxDepth: 5,
         taskId: frontend.id,
         startOptions: {},
         policySnapshot: accessConflictSnapshot,
@@ -309,6 +317,8 @@ describe('orchestration playbook v2 store', () => {
 
     expect(() =>
       db.createStartingWorkerDispatch({
+        creator: { kind: 'system' },
+        maxDepth: 5,
         taskId: frontend.id,
         startOptions: {},
         policySnapshot: snapshot,
@@ -378,28 +388,35 @@ describe('orchestration playbook v2 store', () => {
     db.close()
   })
 
-  it('migrates v30 Task and Dispatch rows to nullable v31 lineage', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'orca-playbook-v31-'))
+  it('adds nullable lineage to an upstream database that never had playbooks', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'orca-playbook-upstream-'))
     temporaryDirectories.push(directory)
     const dbPath = join(directory, 'orchestration.db')
     const current = new OrchestrationDb(dbPath)
-    const task = current.createTask({ spec: 'legacy v30 task' })
-    const dispatch = current.createStartingWorkerDispatch({ taskId: task.id, startOptions: {} })
+    const run = current.createRun({
+      objective: 'upstream run',
+      coordinatorHandle: 'term_coord',
+      coordinatorPaneKey: 'tab_coord:leaf_coord'
+    })
+    const task = current.createTask({ runId: run.id, spec: 'upstream task' })
+    const dispatch = current.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 5,
+      taskId: task.id,
+      startOptions: {}
+    })
     current.close()
 
     const oldDb = new Database(dbPath)
     oldDb.exec(`
       DROP INDEX idx_tasks_run_stage;
-      DROP INDEX idx_dispatch_retry_lineage;
       DROP INDEX idx_dispatch_task_attempt;
       ALTER TABLE tasks DROP COLUMN stage_id;
-      ALTER TABLE dispatch_contexts DROP COLUMN retry_of_dispatch_id;
       ALTER TABLE dispatch_contexts DROP COLUMN attempt_index;
       ALTER TABLE dispatch_contexts DROP COLUMN handoff_reason;
       DROP TABLE orchestration_playbook_assignments_v2;
       DROP TABLE orchestration_playbooks_v2;
     `)
-    oldDb.pragma('user_version = 30')
     oldDb.close()
 
     const migrated = new OrchestrationDb(dbPath)

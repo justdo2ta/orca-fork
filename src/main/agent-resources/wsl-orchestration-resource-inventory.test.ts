@@ -6,7 +6,7 @@ import type {
   StageResourceBinding
 } from '../../shared/orchestration-playbook-types'
 import { buildOrchestrationResourcePreflight } from '../../shared/orchestration-resource-preflight'
-import type { SkillDiscoveryResult } from '../../shared/skills'
+import type { SkillDiscoveryResult } from '../../shared/skills/discovery/skills'
 import type { AgentResourceContentRead } from './agent-resource-content-hash'
 import { buildWslOrchestrationResourceInventory } from './wsl-orchestration-resource-inventory'
 
@@ -15,7 +15,7 @@ const { discoverSkillsInWslMock, readWslAgentResourceContentsMock } = vi.hoisted
   readWslAgentResourceContentsMock: vi.fn()
 }))
 
-vi.mock('../skills/skill-discovery-wsl', () => ({
+vi.mock('../skills/discovery/skill-discovery-wsl', () => ({
   discoverSkillsInWsl: discoverSkillsInWslMock
 }))
 vi.mock('./wsl-agent-resource-content', () => ({

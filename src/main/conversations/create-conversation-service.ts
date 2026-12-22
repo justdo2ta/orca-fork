@@ -1,17 +1,20 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Store } from '../persistence'
+import type { Store } from '../persistence/loading-store/store'
 import type {
   ConversationAgentCapability,
   ConversationTarget
 } from '../../shared/conversation-types'
-import { ALL_TUI_AGENTS, TUI_AGENT_DISPLAY_NAMES } from '../../shared/tui-agent-display-names'
-import { getCommitMessageAgentCapability } from '../../shared/commit-message-agent-spec'
+import {
+  ALL_TUI_AGENTS,
+  TUI_AGENT_DISPLAY_NAMES
+} from '../../shared/agent-launch/catalog/tui-agent-display-names'
+import { getCommitMessageAgentCapability } from '../../shared/source-control/ai/generation/commit-message-agent-spec'
 import { discoverCommitMessageModelsLocal } from '../text-generation/commit-message-text-generation'
 import {
   prepareLocalCommitMessageAgentEnv,
   type CommitMessageAgentEnvironmentResolvers
-} from '../text-generation/commit-message-agent-environment'
+} from '../text-generation/execution/commit-message-agent-environment'
 import { ConversationRepository } from './conversation-repository'
 import { ConversationService } from './conversation-service'
 import {
@@ -19,19 +22,11 @@ import {
   resolveConversationProjectTarget
 } from './conversation-targets'
 import { probeConversationAgent, runConversationAgent } from './conversation-agent-runner'
-import { getSshGitProvider, getSshGitProviderGeneration } from '../providers/ssh-git-dispatch'
-import { getSshFilesystemProvider } from '../providers/ssh-filesystem-dispatch'
 import type {
   ConversationTargetOptions,
   ResolvedConversationProjectTarget
 } from './conversation-targets'
-import {
-  probeSshConversationAgent,
-  runSshConversationAgent,
-  readSshConversationProjectContext
-} from './conversation-ssh'
 import { readConversationProjectContext } from './conversation-project-context'
-import { discoverSshConversationModels } from './conversation-ssh-models'
 
 export function createConversationService(
   store: Store,
@@ -43,14 +38,8 @@ export function createConversationService(
     | undefined
   const targetOptions = (): ConversationTargetOptions => ({
     globalWindowsRuntimeDefault: store.getSettings().localWindowsRuntimeDefault,
-    isHostSupported: (_setup, host) =>
-      host.kind === 'local' ||
-      Boolean(
-        host.kind === 'ssh' &&
-        host.connectionId &&
-        getSshGitProvider(host.connectionId) &&
-        getSshFilesystemProvider(host.connectionId)?.getTempDir
-      )
+    // SSH 호스트는 자체 Orca 서버가 대화를 실행하므로 이 서비스는 로컬 프로젝트만 다룬다.
+    isHostSupported: (_setup, host) => host.kind === 'local'
   })
   const resolveTarget = async (
     target: ConversationTarget
@@ -64,8 +53,9 @@ export function createConversationService(
   const getCapabilities = async (
     target: ConversationTarget
   ): Promise<ConversationAgentCapability[]> => {
-    const resolved = target.kind === 'project' ? await resolveTarget(target) : undefined
-    const connectionId = resolved?.host.connectionId
+    if (target.kind === 'project') {
+      await resolveTarget(target)
+    }
     const settings = store.getSettings()
     if (
       process.platform === 'win32' &&
@@ -82,32 +72,16 @@ export function createConversationService(
       settings.activeCodexManagedAccountId,
       settings.activeCodexManagedAccountIdsByRuntime,
       settings.activeClaudeManagedAccountId,
-      settings.activeClaudeManagedAccountIdsByRuntime,
-      connectionId,
-      connectionId ? getSshGitProviderGeneration(connectionId) : null
+      settings.activeClaudeManagedAccountIdsByRuntime
     ])
     if (cached?.key === key && cached.expires > Date.now()) {
       return cached.promise
     }
     const promise = Promise.all(
       ALL_TUI_AGENTS.filter((id) => !settings.disabledTuiAgents.includes(id)).map(async (id) => {
-        let reason =
-          connectionId && resolved
-            ? await probeSshConversationAgent(connectionId, id, settings, resolved.cwd)
-            : await probeConversationAgent(id, settings)
+        let reason = await probeConversationAgent(id, settings)
         let models = getCommitMessageAgentCapability(id)?.models ?? []
-        let modelNotice: string | undefined
-        if (!reason && connectionId) {
-          const discovered = await discoverSshConversationModels(connectionId, id, settings)
-          if (discovered.success && discovered.catalogOrigin === 'probe') {
-            models = discovered.models
-          } else {
-            models = discovered.success ? discovered.models : models
-            models = models.map((model) => ({ ...model, label: `${model.label} (catalog)` }))
-            modelNotice = 'Remote model discovery is unavailable. The default catalog is shown.'
-          }
-        }
-        if (!reason && !connectionId) {
+        if (!reason) {
           const env = await prepareLocalCommitMessageAgentEnv(id, getResolvers())
           if (env.ok) {
             const discovered = await discoverCommitMessageModelsLocal(
@@ -126,7 +100,7 @@ export function createConversationService(
           id,
           label: TUI_AGENT_DISPLAY_NAMES[id],
           supported: !reason,
-          ...(reason || modelNotice ? { reason: reason ?? modelNotice } : {}),
+          ...(reason ? { reason } : {}),
           models
         }
       })
@@ -147,9 +121,7 @@ export function createConversationService(
       ) {
         throw new Error('Project execution location changed. Start a new conversation.')
       }
-      return resolved.host.connectionId
-        ? readSshConversationProjectContext(resolved.host.connectionId, resolved.cwd, question)
-        : readConversationProjectContext({ cwd: resolved.cwd, question })
+      return readConversationProjectContext({ cwd: resolved.cwd, question })
     },
     generalCwd: async (id) => {
       const cwd = join(directory, 'conversation-runs', id)
@@ -161,9 +133,6 @@ export function createConversationService(
         const resolved = await resolveTarget(args.target)
         if (resolved.cwd !== args.cwd || resolved.host.id !== args.executionHostId) {
           throw new Error('Project execution location changed. Start a new conversation.')
-        }
-        if (resolved.host.connectionId) {
-          return runSshConversationAgent(resolved.host.connectionId, args, store.getSettings())
         }
       }
       // 프로젝트 문맥을 읽은 뒤에도 CLI는 앱 관리 폴더에서 실행한다.

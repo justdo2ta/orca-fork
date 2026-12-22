@@ -10,7 +10,7 @@ import {
   AgentResourceInventoryEntrySchema,
   AgentResourceSourceObservationSchema
 } from '../../shared/agent-resource-inventory'
-import type { McpConfigInspection } from '../../shared/mcp-config'
+import type { McpConfigInspection } from '../../shared/mcp/configuration/mcp-config'
 
 export type McpResourceInspectionSource = {
   sourceHint: string

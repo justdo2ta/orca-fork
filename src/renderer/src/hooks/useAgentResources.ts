@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Repo } from '../../../shared/repo-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 import type { AgentResourceCollection } from '@/components/settings/agent-resource-files'
 import { translate } from '@/i18n/i18n'
 import { joinPath } from '@/lib/path'
-import { captureDirectSshMutationExpectation } from '@/lib/ssh-mutation-expectation'
+import { captureDirectSshMutationExpectation } from '@/runtime/hosts/ssh/ssh-mutation-expectation'
 import { listAgentResourceFiles } from '@/runtime/agent-resource-runtime'
-import { writeRuntimeFile } from '@/runtime/runtime-file-client'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { writeRuntimeFile } from '@/runtime/files/mutations/runtime-file-mutation-client'
 import {
   buildAgentResourceRoute,
   getAgentResourceRepoKey,
@@ -13,7 +14,8 @@ import {
   type AgentResourceHostSetup
 } from '@/runtime/agent-resource-route'
 import { useAppStore } from '@/store'
-import { getProjectHostSetupProjectionFromState } from '@/store/selectors'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 
 const EMPTY_COLLECTION: AgentResourceCollection = { files: [], total: 0, truncated: false }
 
@@ -32,13 +34,9 @@ export function useAgentResources(
   excludePaths: readonly string[] = [],
   enabled = true
 ) {
-  const settings = useAppStore((state) => state.settings)
-  const repos = useAppStore((state) => state.repos)
-  const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
-  const detectedWorktreesByRepo = useAppStore((state) => state.detectedWorktreesByRepo)
-  const routeState = useMemo(
-    () => ({ settings, repos, worktreesByRepo, detectedWorktreesByRepo }),
-    [detectedWorktreesByRepo, repos, settings, worktreesByRepo]
+  const routeState = useAppStoreFields(
+    ['settings', 'repos', 'worktreesByRepo', 'detectedWorktreesByRepo'],
+    (state) => state
   )
   const route = useMemo(
     () => buildAgentResourceRoute(routeState, repo, worktreeId, setup),
@@ -246,7 +244,7 @@ export function useAgentResources(
             ...captureDirectSshMutationExpectation(
               state,
               sshTargetId,
-              currentRoute.context.settings?.activeRuntimeEnvironmentId
+              runtimeTargetEnvironmentId(currentRoute.context.target)
             )
           }
         : currentRoute.context

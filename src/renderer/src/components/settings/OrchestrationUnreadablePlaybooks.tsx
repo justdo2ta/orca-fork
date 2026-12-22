@@ -5,8 +5,9 @@ import type {
   UnreadableOrchestrationPlaybook
 } from '../../../../shared/orchestration-playbook-types'
 import { Button } from '../ui/button'
-import { SettingsBadge, SettingsSubsectionHeader } from './SettingsFormControls'
+import { SettingsBadge, SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 type Props = {
   policyVersion: 1 | 2
@@ -38,17 +39,18 @@ export function OrchestrationUnreadablePlaybooks({
   onClearAssignments,
   onDelete
 }: Props): React.JSX.Element | null {
+  const t = useTranslate()
   if (unreadable.length === 0) {
     return null
   }
   return (
-    <section className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+    <section className="space-y-3 rounded-lg border border-status-warning-border bg-status-warning-background p-3">
       <SettingsSubsectionHeader
-        title={translate(
+        title={t(
           'auto.components.settings.OrchestrationUnreadablePlaybooks.b5510aa8e5',
           'Unusable saved playbooks'
         )}
-        description={translate(
+        description={t(
           'auto.components.settings.OrchestrationUnreadablePlaybooks.8763b9d8f1',
           'These policies cannot be edited by this Orca version. Clear their assignments or delete them.'
         )}
@@ -71,7 +73,7 @@ export function OrchestrationUnreadablePlaybooks({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">
-                    {translate(
+                    {t(
                       'auto.components.settings.OrchestrationUnreadablePlaybooks.ec99d17d40',
                       '{{name}} · revision {{revision}}',
                       { name: playbook.name, revision: playbook.revision }
@@ -89,7 +91,7 @@ export function OrchestrationUnreadablePlaybooks({
                       onClick={() => onClearAssignments(playbook, scopes)}
                     >
                       <Link2Off />
-                      {translate(
+                      {t(
                         'auto.components.settings.OrchestrationUnreadablePlaybooks.067ba31538',
                         'Clear assignments'
                       )}
@@ -103,7 +105,7 @@ export function OrchestrationUnreadablePlaybooks({
                     onClick={() => onDelete(playbook)}
                   >
                     <Trash2 />
-                    {translate(
+                    {t(
                       'auto.components.settings.OrchestrationUnreadablePlaybooks.7aa601c33c',
                       'Delete'
                     )}
@@ -111,8 +113,8 @@ export function OrchestrationUnreadablePlaybooks({
                 </div>
               </div>
               {scopes.length > 0 ? (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {translate(
+                <p className="text-xs text-status-warning-text">
+                  {t(
                     'auto.components.settings.OrchestrationUnreadablePlaybooks.a7808dcb21',
                     'Assigned to: {{scopes}}',
                     { scopes: scopes.map(scopeLabel).join(', ') }

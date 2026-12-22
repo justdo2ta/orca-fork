@@ -59,7 +59,9 @@ describe('AgentTeamService', () => {
       showManagedTerminalWorkspace: vi
         .fn()
         .mockResolvedValue({ id: context.worktreeId, repoId: 'folder-project', kind: 'folder' }),
-      resolveTerminalPane: vi.fn().mockReturnValue({ worktreeId: context.worktreeId }),
+      resolveTerminalPane: vi
+        .fn()
+        .mockReturnValue({ handle: 'term-user', worktreeId: context.worktreeId }),
       listTerminals: vi.fn().mockResolvedValue({ terminals: [] })
     } as unknown as OrcaRuntimeService
     service = new AgentTeamService(runtime)
@@ -142,6 +144,128 @@ describe('AgentTeamService', () => {
     expect(first.id).toBe(retry.id)
     expect(first.context).toEqual(resolvedContext)
     expect(execution.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocks a saved-team pane before a nested start or recommendation after restart', async () => {
+    const team = await saveTeam()
+    const otherTeam = await saveTeam()
+    const run = await service.start(
+      { context, input: 'API 검수', teamId: team.id, requestKey: 'initial' },
+      'caller-a'
+    )
+    const executionPaneKey = 'team-tab:11111111-1111-4111-8111-111111111111'
+    run.executions.push({
+      id: 'internal-plan',
+      memberId: team.members[0]!.memberId,
+      phase: 'plan',
+      status: 'running',
+      terminalHandle: 'term-original',
+      executionPaneKey,
+      startedAt: run.createdAt,
+      completedAt: null,
+      output: null,
+      error: null,
+      sourceMessageIds: [],
+      operationId: 'operation-plan'
+    })
+    repository.saveRun(run)
+    vi.mocked(runtime.resolveTerminalPane).mockImplementation((paneKey) => ({
+      handle: paneKey === executionPaneKey ? 'term-reminted' : 'term-user',
+      tabId: 'team-tab',
+      leafId: '11111111-1111-4111-8111-111111111111',
+      ptyId: 'pty-team',
+      worktreeId: context.worktreeId
+    }))
+    execution.start.mockClear()
+    const restarted = new AgentTeamService(runtime)
+
+    await expect(
+      restarted.start(
+        {
+          context: { ...context, sessionId: executionPaneKey },
+          input: '다른 팀으로 검수',
+          teamId: otherTeam.id,
+          requestKey: 'nested'
+        },
+        'caller-b'
+      )
+    ).rejects.toMatchObject({ code: 'team_recursive_invocation' })
+    await expect(
+      restarted.recommend(
+        {
+          context: { ...context, sessionId: executionPaneKey },
+          name: '새 QA팀',
+          purpose: '검수',
+          provider: 'codex',
+          requestKey: 'nested-recommendation'
+        },
+        'caller-b'
+      )
+    ).rejects.toMatchObject({ code: 'team_recursive_invocation' })
+    expect(repository.listRuns()).toHaveLength(1)
+    expect(execution.start).not.toHaveBeenCalled()
+  })
+
+  it('blocks legacy team executions by terminal handle without changing idempotency', async () => {
+    const team = await saveTeam()
+    const run = await service.start(
+      { context, input: 'API 검수', teamId: team.id, requestKey: 'initial' },
+      'caller-a'
+    )
+    run.executions.push({
+      id: 'legacy-plan',
+      memberId: team.members[0]!.memberId,
+      phase: 'plan',
+      status: 'running',
+      terminalHandle: 'term-legacy',
+      startedAt: run.createdAt,
+      completedAt: null,
+      output: null,
+      error: null,
+      sourceMessageIds: [],
+      operationId: 'operation-legacy'
+    })
+    repository.saveRun(run)
+    vi.mocked(runtime.resolveTerminalPane).mockReturnValue({
+      handle: 'term-legacy',
+      worktreeId: context.worktreeId
+    } as never)
+    execution.start.mockClear()
+
+    await expect(
+      service.start(
+        {
+          context: { ...context, sessionId: 'legacy-tab:legacy-leaf' },
+          input: '다시 검수',
+          teamId: team.id,
+          requestKey: 'nested'
+        },
+        'caller-b'
+      )
+    ).rejects.toMatchObject({ code: 'team_recursive_invocation' })
+    expect(repository.listRuns()).toHaveLength(1)
+    expect(execution.start).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when stored execution origins cannot be inspected', async () => {
+    const team = await saveTeam()
+    const run = await service.start(
+      { context, input: 'API 검수', teamId: team.id, requestKey: 'initial' },
+      'caller-a'
+    )
+    db.prepare('UPDATE orchestration_team_runs_v3 SET run_json = ? WHERE id = ?').run(
+      '{invalid-json',
+      run.id
+    )
+    execution.start.mockClear()
+
+    await expect(
+      service.start(
+        { context, input: '다시 검수', teamId: team.id, requestKey: 'nested' },
+        'caller-b'
+      )
+    ).rejects.toMatchObject({ code: 'team_origin_unverifiable' })
+    expect(execution.start).not.toHaveBeenCalled()
   })
 
   it('isolates request keys by authenticated caller and rejects changed payloads', async () => {

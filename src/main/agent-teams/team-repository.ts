@@ -16,6 +16,7 @@ type TeamRow = {
   updated_at: string
 }
 type RunRow = { run_json: string }
+type ExistsRow = { found: number }
 
 export class TeamRepository {
   constructor(private readonly db: Database.Database) {}
@@ -85,6 +86,21 @@ export class TeamRepository {
       .prepare('SELECT run_json FROM orchestration_team_runs_v3 WHERE request_key = ?')
       .get(requestKey) as RunRow | undefined
     return row ? this.readRun(row) : undefined
+  }
+
+  hasExecutionOrigin(worktreeId: string, paneKey: string, terminalHandle: string): boolean {
+    const row = this.db
+      .prepare(`SELECT 1 AS found
+        FROM orchestration_team_runs_v3 AS run
+        JOIN json_each(run.run_json, '$.executions') AS execution
+        WHERE run.worktree_id = ?
+          AND (
+            json_extract(execution.value, '$.executionPaneKey') = ?
+            OR json_extract(execution.value, '$.terminalHandle') = ?
+          )
+        LIMIT 1`)
+      .get(worktreeId, paneKey, terminalHandle) as ExistsRow | undefined
+    return row?.found === 1
   }
 
   listRuns(context?: TeamContext): TeamRun[] {

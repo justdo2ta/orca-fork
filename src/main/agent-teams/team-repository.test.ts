@@ -120,6 +120,45 @@ describe('TeamRepository', () => {
     expect(repository.listRuns(second.context).map((run) => run.id)).toEqual(['run-b'])
     expect(repository.listRuns({ worktreeId: 'folder-a', sessionId: 'other:leaf' })).toEqual([])
   })
+
+  it('finds current pane origins and legacy terminal handle origins across every stored run', () => {
+    const team = repository.saveTeam('qa', 0, createAgentTeamDraft('QA팀', '검수'))
+    const run = createRun(team)
+    run.executions.push({
+      id: 'execution-a',
+      memberId: team.members[0]!.memberId,
+      phase: 'plan',
+      status: 'running',
+      terminalHandle: 'term-legacy',
+      executionPaneKey: 'team-tab:11111111-1111-4111-8111-111111111111',
+      startedAt: run.createdAt,
+      completedAt: null,
+      output: null,
+      error: null,
+      sourceMessageIds: [],
+      operationId: 'operation-a'
+    })
+    repository.saveRun(run)
+
+    expect(
+      repository.hasExecutionOrigin(
+        'folder-a',
+        'team-tab:11111111-1111-4111-8111-111111111111',
+        'term-reminted'
+      )
+    ).toBe(true)
+    expect(repository.hasExecutionOrigin('folder-a', 'legacy-tab:legacy-leaf', 'term-legacy')).toBe(
+      true
+    )
+    expect(
+      repository.hasExecutionOrigin(
+        'folder-b',
+        'team-tab:11111111-1111-4111-8111-111111111111',
+        'term-legacy'
+      )
+    ).toBe(false)
+    expect(repository.hasExecutionOrigin('folder-a', 'user-tab:user-leaf', 'term-user')).toBe(false)
+  })
 })
 
 describe('agent team additive schema', () => {

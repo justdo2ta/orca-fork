@@ -16,6 +16,7 @@ import {
   nextTeamExecutions,
   refreshTeamRunStatus
 } from './team-execution-schedule'
+import * as sessionLaunch from './team-execution-session-launch'
 
 export type TeamExecutionRuntime = Pick<
   OrcaRuntimeService,
@@ -213,19 +214,17 @@ export class TeamExecutionService {
       execution.error = '팀 지침과 요청이 너무 깁니다. 내용을 줄인 뒤 다시 시작하세요.'
       return
     }
-    execution.status = 'running'
-    execution.startedAt = new Date().toISOString()
+    const launchRequest = sessionLaunch.prepareTeamExecutionSessionLaunch(run, execution, member)
+    if (!launchRequest) {
+      return
+    }
     this.persist(run)
     try {
-      const created = await this.runtime.createAgentSession({
-        clientOperationId: execution.operationId,
-        worktree: `id:${run.context.worktreeId}`,
-        agent: member.provider,
-        prompt: execution.prompt,
-        presentation: 'background',
-        ...(member.model ? { launchPreferences: { model: member.model } } : {})
-      })
-      execution.terminalHandle = created.terminal.handle
+      const created = await this.runtime.createAgentSession(launchRequest)
+      if (!sessionLaunch.acceptTeamExecutionSessionLaunch(execution, created)) {
+        this.persist(run)
+        return
+      }
     } catch (error) {
       // 시작 응답 손실은 프로세스가 없다는 증거가 아니다.
       execution.status = 'unverifiable'

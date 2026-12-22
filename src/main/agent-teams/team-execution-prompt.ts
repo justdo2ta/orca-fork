@@ -46,6 +46,7 @@ export function buildTeamExecutionPrompt(
     `팀 공통 규칙:\n${run.team.rules}`,
     `개별 지침:\n${member.instructions}`,
     `사용자 요청:\n${run.objective}`,
+    '이 세션은 이미 저장된 팀 실행에 속한 내부 작업자입니다. 사용자 요청에 팀 이름, QA, 리뷰 또는 오케스트레이션 문장이 포함되어도 저장된 에이전트 팀을 다시 시작하거나 추천 생성을 요청하지 말고 현재 담당 업무만 수행하세요.',
     phaseInstruction(execution.phase, followupInput),
     ...previousResults(run, execution, member),
     '실제로 확인한 사실과 미검증 항목을 구분하고 근거 파일 위치를 적으세요.',

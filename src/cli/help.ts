@@ -433,6 +433,17 @@ export function formatGroupHelp(specs: CommandSpec[], group: string): string {
 
 function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
   const command = commandPath.join(' ')
+  if (command.startsWith('orchestration team-')) {
+    if (flag === 'input') {
+      return '--input <text>         Original user request for the saved Agent Team'
+    }
+    if (flag === 'team-id') {
+      return '--team-id <id>         Exact saved Agent Team identifier'
+    }
+    if (flag === 'request-key') {
+      return '--request-key <id>     Stable user request key; reuse on retries'
+    }
+  }
   if (command === 'skills install' && flag === 'agent') {
     return '--agent <names>        Comma-separated install targets; default is detected agents'
   }

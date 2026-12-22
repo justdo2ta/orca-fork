@@ -97,6 +97,7 @@ export type TeamExecution = {
   error: string | null
   sourceMessageIds: string[]
   operationId: string
+  executionPaneKey?: string
   prompt?: string
   requestInput?: string
   expectedCompletionToken?: string

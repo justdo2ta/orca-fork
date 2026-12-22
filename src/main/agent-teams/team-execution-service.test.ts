@@ -88,13 +88,25 @@ function harness(run = initialRun()) {
   const runtime = {
     createAgentSession: vi.fn(async (request) => {
       const saved = repository.getRun(run.id)!
+      const paneKey = `${request.placement.tabId}:${request.placement.leafId}`
       expect(
         saved.executions.some(
           (execution) =>
-            execution.operationId === request.clientOperationId && execution.status === 'running'
+            execution.operationId === request.clientOperationId &&
+            execution.executionPaneKey === paneKey &&
+            execution.status === 'running'
         )
       ).toBe(true)
-      return { terminal: { handle: `term-${request.clientOperationId}` }, disposition: 'created' }
+      return {
+        terminal: {
+          handle: `term-${request.clientOperationId}`,
+          tabId: request.placement.tabId,
+          paneKey,
+          worktreeId: 'work-1',
+          title: null
+        },
+        disposition: 'created'
+      }
     }),
     getTerminalLivenessVerdict: vi.fn(() => ({ status: 'live' })),
     getTerminalAgentStatus: vi.fn(async () => ({ status: 'working', isRunningAgent: true })),
@@ -136,6 +148,9 @@ describe('TeamExecutionService', () => {
     expect(h.runtime.createAgentSession).toHaveBeenCalledTimes(1)
     expect(h.runtime.createAgentSession.mock.calls[0][0].agent).toBe('claude')
     expect(h.runtime.createAgentSession.mock.calls[0][0].prompt).toContain('서지윤 QA 팀장')
+    expect(h.runtime.createAgentSession.mock.calls[0][0].prompt).toContain(
+      '이미 저장된 팀 실행에 속한 내부 작업자'
+    )
     expect(run.executions.map((execution) => execution.status)).toEqual([
       'running',
       'queued',
@@ -182,6 +197,30 @@ describe('TeamExecutionService', () => {
     expect(run.status).toBe('unverifiable')
     await h.service.poll(h.run.id)
     expect(h.runtime.createAgentSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a mismatched launch placement unverifiable and never accepts its handle', async () => {
+    const h = harness()
+    services.push(h.service)
+    h.runtime.createAgentSession.mockResolvedValueOnce({
+      terminal: {
+        handle: 'term-mismatched',
+        tabId: 'other-tab',
+        paneKey: 'other-tab:11111111-1111-4111-8111-111111111111',
+        worktreeId: 'work-1',
+        title: null
+      },
+      disposition: 'created'
+    })
+    h.service.start(h.run)
+
+    const run = await h.service.poll(h.run.id)
+
+    expect(run.status).toBe('unverifiable')
+    expect(run.executions[0]?.terminalHandle).toBeNull()
+    expect(run.executions[0]?.executionPaneKey).toBeTruthy()
+    expect(run.executions[0]?.error).toContain('일치하지 않습니다')
+    expect(h.repository.getRun(h.run.id)?.executions[0]?.status).toBe('unverifiable')
   })
 
   it('preserves unverifiable liveness and resumes reading the same terminal when contact returns', async () => {

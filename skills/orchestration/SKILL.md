@@ -1,6 +1,8 @@
 ---
 name: orchestration
 description: >-
+  Invoke saved Orca Agent Teams by name from ordinary project sessions, e.g.
+  "QA 백엔드 팀에게 QA 진행해줘" or "ask the Backend QA team to review this".
   Use Orca orchestration for structured multi-agent coordination: threaded
   messages, blocking ask/reply flows, task dispatch, worker_done/escalation
   waits, task DAGs, decision gates, coordinator loops, or decomposing work

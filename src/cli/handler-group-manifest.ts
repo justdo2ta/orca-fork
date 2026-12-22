@@ -13,6 +13,19 @@ export type HandlerGroup = {
 // real exports by handler-group-manifest.test.ts, so drift fails CI, not dispatch.
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
+    name: 'orchestration-teams',
+    keys: [
+      'orchestration team-list',
+      'orchestration team-resolve',
+      'orchestration team-start',
+      'orchestration team-runs',
+      'orchestration team-show',
+      'orchestration team-stop'
+    ],
+    load: async () =>
+      (await import('./handlers/orchestration-teams.js')).ORCHESTRATION_TEAM_HANDLERS
+  },
+  {
     name: 'core',
     keys: ['claude-teams', 'open', 'serve', 'status'],
     load: async () => (await import('./handlers/core.js')).CORE_HANDLERS

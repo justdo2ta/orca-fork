@@ -65,6 +65,7 @@ export class AgentTeamService {
 
   async start(input: TeamInvocation & { requestKey: string }, caller: string): Promise<TeamRun> {
     const context = await resolveTeamContext(this.runtime, input.context)
+    this.assertRunCreationOrigin(context)
     const resolution = await this.resolve(input)
     if (!resolution.team) {
       throw new OrchestrationError(
@@ -174,6 +175,7 @@ export class AgentTeamService {
     caller: string
   ): Promise<TeamRun> {
     const context = await resolveTeamContext(this.runtime, input.context, true)
+    this.assertRunCreationOrigin(context)
     const draft =
       input.draft ??
       createAgentTeamDraft(input.name, input.purpose, [
@@ -250,6 +252,32 @@ export class AgentTeamService {
       throw new OrchestrationError('team_run_not_found', '팀 실행을 찾을 수 없습니다.')
     }
     return run
+  }
+
+  private assertRunCreationOrigin(context: TeamRun['context']): void {
+    if (context.sessionId === 'settings') {
+      return
+    }
+    const terminal = this.runtime.resolveTerminalPane(context.sessionId, context.worktreeId)
+    let internalExecution: boolean
+    try {
+      internalExecution = this.repository.hasExecutionOrigin(
+        context.worktreeId,
+        context.sessionId,
+        terminal.handle
+      )
+    } catch {
+      throw new OrchestrationError(
+        'team_origin_unverifiable',
+        '호출 세션의 팀 실행 출처를 확인할 수 없습니다.'
+      )
+    }
+    if (internalExecution) {
+      throw new OrchestrationError(
+        'team_recursive_invocation',
+        '저장된 팀의 내부 작업자는 다른 저장 팀 실행을 시작할 수 없습니다.'
+      )
+    }
   }
 
   private requestKey(caller: string, key: string): string {

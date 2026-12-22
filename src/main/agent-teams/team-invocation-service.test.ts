@@ -17,6 +17,14 @@ function createTeam(id: string, name: string, aliases: string[] = []): AgentTeam
 const team = createTeam('backend', '백엔드 QA팀', ['QA', '검수팀'])
 
 describe('resolveTeamInvocation', () => {
+  it('resolves the saved team named in an ordinary project session request', () => {
+    const backend = createTeam('qa-backend', 'QA 백엔드 팀')
+    expect(resolveTeamInvocation([backend], 'QA 백엔드 팀에게 QA 진행해줘')).toMatchObject({
+      resolution: 'matched',
+      team: backend
+    })
+  })
+
   it.each([
     '백엔드 QA팀에게 검수 진행해',
     '@백엔드 QA팀 검토해줘',
